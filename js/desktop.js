@@ -1,0 +1,492 @@
+/* vinitra.sh — tiny window manager. No dependencies. */
+(function () {
+  'use strict';
+  var MOBILE = function () { return window.matchMedia('(max-width: 820px)').matches; };
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var layer = document.querySelector('.windows');
+  var wins = Array.prototype.slice.call(document.querySelectorAll('.win'));
+  var byApp = {};
+  wins.forEach(function (w) { byApp[w.dataset.app] = w; });
+  var zTop = 20;
+  var cascade = 0;
+
+  /* ---------- boot ---------- */
+  var boot = document.getElementById('boot');
+  var bootEnding = false;
+  function endBoot() { if (!boot || bootEnding) return; bootEnding = true; boot.classList.add('off'); setTimeout(function () { if (boot) boot.remove(); boot = null; }, 520); }
+  if (boot) {
+    if (REDUCED || sessionStorage.getItem('vs-booted')) { boot.remove(); boot = null; }
+    else {
+      var lines = [
+        'vinitra.sh  v2026.12', 'loading /about ............. <ok>', 'mounting /research (29 papers) <ok>',
+        'mounting /teaching /industry /awards <ok>', 'tail -f news.log ............ <ok>', 'starting window manager ..... <ok>', ''
+      ];
+      var pre = boot.querySelector('pre'); var i = 0;
+      (function step() {
+        if (i < lines.length) {
+          pre.innerHTML += lines[i].replace('<ok>', '<span class="ok">ok</span>') + '\n'; i++;
+          setTimeout(step, 90 + Math.random() * 110);
+        } else { setTimeout(endBoot, 260); }
+      })();
+      sessionStorage.setItem('vs-booted', '1');
+      boot.addEventListener('click', endBoot);
+    }
+  }
+
+  /* ---------- helpers ---------- */
+  function focusWin(w) {
+    wins.forEach(function (x) { x.classList.remove('active'); });
+    w.classList.add('active'); w.style.zIndex = ++zTop;
+    syncChrome();
+  }
+  function place(w) {
+    if (MOBILE() || w.dataset.placed) return;
+    var W = layer.clientWidth, H = layer.clientHeight;
+    var ww = Math.min(parseInt(w.dataset.w || 720, 10), W - 24);
+    var hh = Math.min(parseInt(w.dataset.h || 560, 10), H - 90);
+    w.style.width = ww + 'px'; w.style.height = hh + 'px';
+    var left = w.dataset.x ? parseInt(w.dataset.x, 10) : Math.max(236, Math.round((W - ww) / 2) + 60) + (cascade % 6) * 26;
+    var top = w.dataset.y ? parseInt(w.dataset.y, 10) : 28 + (cascade % 6) * 22;
+    if (left + ww > W - 8) left = Math.max(8, W - ww - 8);
+    if (top + hh > H - 80) top = 8;
+    w.style.left = left + 'px'; w.style.top = top + 'px';
+    w.dataset.placed = '1'; cascade++;
+  }
+  function openApp(app, opts) {
+    var w = byApp[app]; if (!w) return;
+    opts = opts || {};
+    if (MOBILE()) wins.forEach(function (x) { if (x !== w) x.classList.add('hidden'); });
+    place(w);
+    if (w.classList.contains('hidden')) {
+      w.classList.remove('hidden', 'closing', 'minimizing');
+      if (!REDUCED) { w.classList.add('opening'); setTimeout(function () { w.classList.remove('opening'); }, 320); }
+    }
+    focusWin(w);
+    if (!opts.silent && history.replaceState) history.replaceState(null, '', '#' + app);
+    if (app === 'terminal') setTimeout(function () { var i = w.querySelector('input'); if (i) i.focus(); }, 60);
+    if (app === 'about' && !w.dataset.typed) {
+      w.dataset.typed = '1'; var cmdEl = w.querySelector('.about-prompt .cmd'), cur = w.querySelector('.about-prompt .cursor');
+      if (cmdEl) { var txt = cmdEl.dataset.cmd || '', k = 0; if (REDUCED) cmdEl.textContent = txt; else (function tk() { if (k <= txt.length) { cmdEl.textContent = txt.slice(0, k++); setTimeout(tk, 45); } else if (cur) cur.style.display = 'none'; })(); }
+    }
+  }
+  function hideWin(w, cls) {
+    if (REDUCED) { w.classList.add('hidden'); syncChrome(); return; }
+    w.classList.add(cls);
+    setTimeout(function () { w.classList.remove(cls); w.classList.add('hidden'); syncChrome(); }, 230);
+  }
+  function syncChrome() {
+    document.querySelectorAll('.dock-item[data-open]').forEach(function (d) {
+      var w = byApp[d.dataset.open]; d.classList.toggle('run', !!w && !w.classList.contains('hidden'));
+    });
+    document.querySelectorAll('.menubar nav button').forEach(function (b) {
+      var w = byApp[b.dataset.open]; b.classList.toggle('on', !!w && w.classList.contains('active') && !w.classList.contains('hidden'));
+    });
+  }
+  window.vsOpen = openApp;
+  function browse(url, title) {
+    var w = byApp.browser; if (!w) { window.open(url, '_blank', 'noopener'); return; }
+    w.querySelector('.browser-frame').src = url;
+    w.querySelector('.browser-url').textContent = location.origin + '/' + url.replace(/^\//, '');
+    w.querySelector('.browser-ext').href = url;
+    w.querySelector('.win-title').firstChild.nodeValue = title || 'Browser';
+    w.querySelector('.win-title .path').textContent = url;
+    openApp('browser', { silent: true });
+  }
+  window.vsBrowse = browse;
+  document.querySelectorAll('[data-browse]').forEach(function (el) { el.addEventListener('click', function () { browse(el.dataset.browse, el.dataset.btitle); }); });
+  /* every external link leaves the desktop in a new tab (most sites refuse to be framed) */
+  document.querySelectorAll('.win-body a[href]').forEach(function (a) {
+    var h = a.getAttribute('href') || '';
+    if (/^https?:/i.test(h) && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  });
+
+  /* ---------- wire launchers ---------- */
+  document.querySelectorAll('[data-open]').forEach(function (el) {
+    el.addEventListener('click', function () { openApp(el.dataset.open); });
+  });
+  document.querySelectorAll('.dicon').forEach(function (ic) {
+    ic.addEventListener('focus', function () { ic.classList.add('sel'); });
+    ic.addEventListener('blur', function () { ic.classList.remove('sel'); });
+  });
+
+  /* ---------- window chrome ---------- */
+  wins.forEach(function (w) {
+    w.addEventListener('pointerdown', function () { if (!w.classList.contains('active')) focusWin(w); });
+    w.querySelector('.d-close').addEventListener('click', function (e) { e.stopPropagation(); hideWin(w, 'closing'); });
+    w.querySelector('.d-min').addEventListener('click', function (e) { e.stopPropagation(); hideWin(w, 'minimizing'); });
+    var mx = w.querySelector('.d-max');
+    if (mx) mx.addEventListener('click', function (e) { e.stopPropagation(); w.classList.toggle('maxed'); });
+    var tb = w.querySelector('.win-tb');
+    tb.addEventListener('dblclick', function (e) { if (!e.target.closest('.dots') && !MOBILE()) w.classList.toggle('maxed'); });
+
+    /* drag */
+    var sx, sy, ox, oy, dragging = false;
+    tb.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.dots') || MOBILE() || w.classList.contains('maxed')) return;
+      dragging = true; sx = e.clientX; sy = e.clientY; ox = w.offsetLeft; oy = w.offsetTop;
+      tb.setPointerCapture(e.pointerId); w.style.transition = 'none';
+    });
+    tb.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var L = layer.clientWidth, T = layer.clientHeight;
+      var nl = Math.min(Math.max(ox + e.clientX - sx, -w.offsetWidth + 120), L - 120);
+      var nt = Math.min(Math.max(oy + e.clientY - sy, 0), T - 48);
+      w.style.left = nl + 'px'; w.style.top = nt + 'px';
+    });
+    tb.addEventListener('pointerup', function () {
+      dragging = false; w.style.transition = '';
+      if (w.offsetTop > layer.clientHeight - 70 && window.vsWaterY) {
+        var sp = document.createElement('pre'); sp.className = 'splash'; sp.textContent = '  .  o  .\n ~~\\|/~~\n~~~~~~~~~~'; sp.style.left = (w.offsetLeft + w.offsetWidth / 2 - 40) + 'px'; sp.style.top = (vsWaterY() - 30) + 'px';
+        document.body.appendChild(sp); setTimeout(function () { sp.remove(); }, 1400);
+        hideWin(w, 'minimizing'); delete w.dataset.placed;
+        setTimeout(function () { openApp(w.dataset.app, { silent: true }); }, 1100);
+      }
+    });
+    tb.addEventListener('lostpointercapture', function () { dragging = false; w.style.transition = ''; });
+
+    /* resize */
+    var rz = w.querySelector('.win-resize'); var rs = false, rw, rh, rx, ry;
+    if (rz) {
+      rz.addEventListener('pointerdown', function (e) { rs = true; rx = e.clientX; ry = e.clientY; rw = w.offsetWidth; rh = w.offsetHeight; rz.setPointerCapture(e.pointerId); w.style.transition = 'none'; e.stopPropagation(); });
+      rz.addEventListener('pointermove', function (e) { if (!rs) return; w.style.width = Math.max(320, rw + e.clientX - rx) + 'px'; w.style.height = Math.max(200, rh + e.clientY - ry) + 'px'; });
+      rz.addEventListener('pointerup', function () { rs = false; w.style.transition = ''; });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { var a = document.querySelector('.win.active:not(.hidden)'); if (a && !(a.dataset.app === 'terminal' && document.activeElement === a.querySelector('input'))) hideWin(a, 'closing'); }
+  });
+
+  /* ---------- clock ---------- */
+  var clock = document.getElementById('mbClock');
+  function tick() {
+    if (!clock) return; var d = new Date();
+    clock.innerHTML = '<span class="date">' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '</span>&nbsp; ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  tick(); setInterval(tick, 20000);
+
+  /* ---------- ASCII ---------- */
+  var RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+
+  /* wallpaper: the Golden Gate Bridge in live ASCII — resolves on load, glows International Orange near the cursor */
+  var wc = document.querySelector('.wall-canvas'), bridgeSrc = document.getElementById('bridge-art'), bridgeDone = false;
+  if (wc && bridgeSrc && !MOBILE()) (function () {
+    var ctx = wc.getContext('2d');
+    var lines = bridgeSrc.textContent.replace(/^\n/, '').split('\n'), ROWS = lines.length, COLS = 0;
+    lines.forEach(function (l) { COLS = Math.max(COLS, l.length); });
+    var cells = [];
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+      var chr = lines[y][x] || ' '; if (chr === ' ') continue;
+      var water = chr === '~' || chr === '-' && y > ROWS - 10, susp = chr === '|', cable = chr === '/' || chr === '\\' || chr === '_';
+      cells.push({ x: x, y: y, ch: chr, rnd: Math.random(),
+        col: water ? '120,210,190' : susp ? '255,160,110' : cable ? '255,140,80' : '255,112,48',
+        a: water ? 0.28 : susp ? 0.5 : cable ? 0.75 : 0.85 });
+    }
+    var dpr = Math.min(2, window.devicePixelRatio || 1), t0 = performance.now(), mx = -1e4, my = -1e4, ox, oy, cw, ch, raf = 0, glowUntil = 0;
+    window.vsBridgeGlow = function (sec) { glowUntil = performance.now() + sec * 1000; go(); };
+    window.vsWaterY = function () { return oy + (ROWS - 7) * ch; };
+    function size() {
+      wc.width = innerWidth * dpr; wc.height = innerHeight * dpr;
+      cw = innerWidth / COLS; ch = cw * 1.9;
+      var maxH = innerHeight * 0.62; if (ROWS * ch > maxH) { ch = maxH / ROWS; cw = ch / 1.9; }
+      ox = (innerWidth - COLS * cw) / 2; oy = innerHeight - 70 - ROWS * ch;
+      var wl = document.querySelector('.wall-welcome'); if (wl) { wl.style.left = (ox + COLS * cw / 2) + 'px'; wl.style.top = (oy + 10.5 * ch) + 'px'; wl.style.fontSize = Math.max(16, Math.min(36, cw * 4.6)) + 'px'; }
+    }
+    size();
+    function draw(now) {
+      var W = wc.width, H = wc.height; ctx.clearRect(0, 0, W, H);
+      ctx.save(); ctx.scale(dpr, dpr);
+      ctx.font = '500 ' + (ch * 0.95) + 'px IBM Plex Mono, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      var el = (now - t0) / 1000, resolving = REDUCED ? false : el < 3.6, anyGlow = false, lit = now < glowUntil, pulse = lit ? 0.6 + 0.4 * Math.sin(now / 120) : 0;
+      for (var i = 0; i < cells.length; i++) {
+        var c = cells[i], px = ox + c.x * cw + cw / 2, py = oy + c.y * ch + ch / 2;
+        var chr = c.ch, a = c.a * (lit ? 0.75 + pulse * 0.25 : 0.55), col = lit ? '255,200,140' : c.col;
+        var revealAt = (c.y / ROWS) * 1.6 + Math.abs(c.x - COLS / 2) / COLS * 1.4 + c.rnd * 0.6;
+        if (resolving && el < revealAt) { chr = RAMP[(Math.random() * RAMP.length) | 0]; a = 0.05 + Math.random() * 0.12; }
+        var dx = px - mx, dy = py - my, d2 = dx * dx + dy * dy;
+        if (d2 < 180 * 180) {
+          var k = 1 - Math.sqrt(d2) / 180; anyGlow = true;
+          if (k > 0.45 && Math.random() < 0.05) chr = RAMP[(Math.random() * RAMP.length) | 0];
+          a = Math.min(1, a + k * k * 0.9);
+          if (k > 0.5) { col = '255,230,200'; ctx.shadowColor = 'rgba(255,112,48,' + k + ')'; ctx.shadowBlur = 14 * k; } else ctx.shadowBlur = 0;
+        } else ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(' + col + ',' + a + ')'; ctx.fillText(chr, px, py);
+      }
+      ctx.restore();
+      if (!resolving && !bridgeDone) { bridgeDone = true; var wl = document.querySelector('.wall-welcome'); if (wl) wl.classList.add('on'); }
+      return resolving || anyGlow || lit;
+    }
+    function loop(now) { var busy = draw(now); raf = busy ? requestAnimationFrame(loop) : 0; }
+    function go() { if (!raf) raf = requestAnimationFrame(loop); }
+    go();
+    window.addEventListener('pointermove', function (e) { mx = e.clientX; my = e.clientY; go(); }, { passive: true });
+    window.addEventListener('pointerleave', function () { mx = my = -1e4; go(); });
+    window.addEventListener('resize', function () { size(); go(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
+  })();
+  else bridgeDone = true;
+
+  /* ---------- easter eggs ---------- */
+  function toast(msg, ms) { var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; document.body.appendChild(t); requestAnimationFrame(function () { t.classList.add('on'); }); setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }, ms || 2600); }
+  window.vsToast = toast;
+  /* 1. konami */
+  var KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], kpos = 0, typed = '';
+  document.addEventListener('keydown', function (e) {
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    kpos = (k === KONAMI[kpos]) ? kpos + 1 : (k === KONAMI[0] ? 1 : 0);
+    if (kpos === KONAMI.length) { kpos = 0; cheat(); }
+    /* 6. type ONNX anywhere */
+    if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === 'onnx') { typed = ''; onnxify(); } }
+  });
+  function cheat() {
+    document.body.classList.add('cheat'); if (window.vsBridgeGlow) vsBridgeGlow(6);
+    openApp('research', { silent: true }); document.querySelectorAll('.cube').forEach(function (c) { c.classList.add('is-open'); });
+    toast('<b>CHEAT MODE</b> · all ' + document.querySelectorAll('.cube').length + ' abstracts unlocked', 3200);
+    setTimeout(function () { document.body.classList.remove('cheat'); }, 6000);
+  }
+  var ONNX = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><polygon points='32,3 58,18 58,46 32,61 6,46 6,18' fill='#1b1b3a' stroke='#8bd6ff' stroke-width='3'/><text x='32' y='39' font-family='Arial' font-weight='700' font-size='17' fill='#fff' text-anchor='middle'>ONNX</text></svg>");
+  function onnxify() {
+    var imgs = Array.prototype.filter.call(document.querySelectorAll('.win-body img'), function (im) { return im.width && im.width <= 60 && !im.closest('.hero-portrait'); });
+    imgs.forEach(function (im) { im.dataset.src = im.src; im.src = ONNX; });
+    toast('everything is <b>ONNX</b> now · interoperability achieved', 2600);
+    setTimeout(function () { imgs.forEach(function (im) { im.src = im.dataset.src; }); }, 3000);
+  }
+  /* 3. world clock on the menubar time */
+  var clockEl = document.getElementById('mbClock');
+  if (clockEl) clockEl.addEventListener('click', function () {
+    var old = document.querySelector('.clock-pop'); if (old) { old.remove(); return; }
+    var zones = [['Lausanne', 'Europe/Zurich'], ['Berkeley', 'America/Los_Angeles'], ['Boston', 'America/New_York']], pop = document.createElement('div'); pop.className = 'clock-pop';
+    pop.innerHTML = zones.map(function (z) { return '<div><span>' + z[0] + '</span><b>' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: z[1] }) + '</b></div>'; }).join('');
+    document.body.appendChild(pop); setTimeout(function () { document.addEventListener('click', function h(e) { if (!pop.contains(e.target) && e.target !== clockEl) { pop.remove(); document.removeEventListener('click', h); } }); }, 0);
+  });
+  /* 4. one click on the wallpaper: clouds roll in · double-click: a boat sails under the bridge */
+  var wallEl = document.querySelector('.wallpaper'), clickTimer = 0;
+  if (wallEl) {
+    wallEl.addEventListener('click', function () { clearTimeout(clickTimer); clickTimer = setTimeout(clouds, 260); });
+    wallEl.addEventListener('dblclick', function () { clearTimeout(clickTimer); boat(); });
+  }
+  var CLOUDS = [
+    "        .-~~~-.\n   .- ~ ~-(       )_ _\n  /                     ~ -.\n |                           \\\n  \\                         .'\n    ~- . _____________ . -~",
+    "            _ _\n        .-~     ~-.\n     .-~           ~-.\n   .~                 ~.\n  (                     )\n   ~-. _ _ _ _ _ _ _ .-~",
+    "                 .--.\n      .-.      .-(    ).\n   .-(   )-.  (___.__)__)\n  (___.__)__)",
+    "       .-~~~-.\n     .'       '.\n   .'           '.\n  (               )\n   '-.._______..-'",
+    "    _(    )_\n  _(        )__\n (            __)\n  (_ _ _ _ _ _)"
+  ];
+  function clouds() {
+    if (document.querySelector('.clouds')) return;
+    var wrap = document.createElement('div'); wrap.className = 'clouds';
+    var H = innerHeight, base = window.vsWaterY ? vsWaterY() : H * 0.7;
+    var specs = [[0, base - H * .46, 1.1, 18], [1, base - H * .32, .8, 23], [2, base - H * .4, 1.4, 27], [3, base - H * .24, .75, 20], [4, base - H * .52, 1.0, 25], [5, base - H * .29, 1.25, 30]];
+    specs.forEach(function (s, i) {
+      var c = document.createElement('pre'); c.className = 'cloud'; c.textContent = CLOUDS[i % CLOUDS.length];
+      c.style.top = Math.max(44, s[1]) + 'px'; c.style.fontSize = (9 * s[2]) + 'px'; c.style.animationDuration = s[3] + 's'; c.style.animationDelay = (s[0] * 0.8) + 's';
+      wrap.appendChild(c);
+    });
+    document.body.appendChild(wrap);
+    setTimeout(function () { wrap.classList.add('out'); setTimeout(function () { wrap.remove(); }, 2600); }, 12000);
+  }
+  function boat() { if (document.querySelector('.boat') || !window.vsWaterY) return; var b = document.createElement('pre'); b.className = 'boat'; b.textContent = '    |\\\n    | \\\n  __|__\\__\n  \\______/'; b.style.top = (vsWaterY() - 52) + 'px'; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 14000); }
+  /* 7. kudos milestones */
+  (function () {
+    var cnt = document.getElementById('partyCount'), dock = document.querySelector('#dockKudos .g'); if (!cnt || !dock) return;
+    var tiers = [[1000, '🚀'], [500, '🏆'], [100, '🎊']], last = 0; try { last = +localStorage.getItem('vs-kudos-tier') || 0; } catch (e) { }
+    function check() {
+      var n = parseInt(cnt.textContent, 10) || 0, hit = tiers.filter(function (t) { return n >= t[0]; })[0];
+      if (hit) { dock.textContent = hit[1]; if (hit[0] > last) { last = hit[0]; try { localStorage.setItem('vs-kudos-tier', last); } catch (e) { } toast('<b>' + hit[0] + ' kudos</b> · thank you for taking time from your day to find out what I do with mine — vini', 4200); } }
+    }
+    new MutationObserver(check).observe(cnt, { childList: true, characterData: true, subtree: true }); check();
+  })();
+
+  var aboutCli = document.getElementById('aboutCli');
+  if (aboutCli) aboutCli.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return; var v = aboutCli.value.trim(); if (!v) return; aboutCli.value = '';
+    openApp('terminal'); setTimeout(function () { if (window.vsTermRun) vsTermRun(v); }, 80);
+  });
+
+  /* ---------- terminal ---------- */
+  var term = byApp.terminal;
+  if (term) {
+    var out = term.querySelector('.term-out'), inp = term.querySelector('input'), body = term.querySelector('.win-body');
+    var hist = [], hi = 0;
+    var FILES = ['about.txt', 'bridge.txt', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
+    var ALIAS = { 'about.txt': 'about', about: 'about', research: 'research', 'research/': 'research', industry: 'experience', 'industry/': 'experience', experience: 'experience', education: 'education', 'education/': 'education', teaching: 'speaking', 'teaching/': 'speaking', speaking: 'speaking', awards: 'awards', 'awards/': 'awards', news: 'news', 'news.log': 'news', press: 'about', 'press/': 'about' };
+    function print(html, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; out.appendChild(d); fitAll(); body.scrollTop = body.scrollHeight; }
+    function fitAll() {
+      var avail = body.clientWidth - 32;
+      out.querySelectorAll('pre.fit').forEach(function (p) {
+        var cols = parseInt(p.dataset.cols, 10) || 80; var fs = Math.min(12.5, avail / cols / 0.602); p.style.fontSize = fs + 'px'; p.style.lineHeight = '1.15';
+      });
+    }
+    function wide(text, cls) { var cols = 0; text.split('\n').forEach(function (l) { cols = Math.max(cols, l.length); }); return '<pre class="fit ' + (cls || '') + '" data-cols="' + cols + '">' + esc(text) + '</pre>'; }
+    if (window.ResizeObserver) new ResizeObserver(fitAll).observe(body);
+    function esc(s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+    function aboutText() {
+      var ps = document.querySelectorAll('#about .resume-content > p');
+      return Array.prototype.map.call(ps, function (p) { return p.textContent.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('\n\n');
+    }
+    var NEOFETCH = document.getElementById('neofetch-art') ? document.getElementById('neofetch-art').textContent : '';
+    var CMDS = {
+      help: function () { return '<span class="hi">commands</span>\n  help · ls · open &lt;name&gt; · cat about.txt · neofetch · matrix · cowsay · banner · fortune · kudos · clear\n  or just type a question — <span class="dim">what is schole?</span> · <span class="dim">phd thesis</span> · <span class="dim">best paper</span> · <span class="dim">microsoft</span>'; },
+      ls: function () { return FILES.join('   '); },
+      pwd: function () { return '/home/vinitra'; },
+      whoami: function () { return 'vinitra swamy — AI researcher · CEO &amp; co-founder, Scholé AI · teaching faculty, Harvard DSI'; },
+      date: function () { return new Date().toString(); },
+      neofetch: function () {
+        var rows = [
+          ['', '<span class="hi">vinitra</span>@<span class="hi">schole</span>'], ['', '-----------------'],
+          ['OS', 'vinitra.sh 2026.12'], ['Role', 'CEO &amp; co-founder, Scholé AI'], ['Teaches', 'Harvard Agentic AI Intensives'],
+          ['PhD', 'EPFL CS · 2025 · Patrick Denantes Prize'], ['M.S.', 'UC Berkeley EECS (20 y/o)'], ['B.A.', 'UC Berkeley CS'], ['Prior', 'Microsoft AI (ONNX), Google, LinkedIn, IBM'],
+          ['Papers', document.querySelectorAll('.cube').length + ' selected'], ['Shell', 'zsh · Editor vim (sorry)'], ['Mail', 'vinitra@berkeley.edu']
+        ];
+        var art = NEOFETCH.split('\n'), n = Math.max(art.length, rows.length), o = '', cols = 0;
+        for (var k = 0; k < n; k++) {
+          var r = rows[k], right = r ? (r[0] ? '<span class="hi">' + r[0].padEnd(12) + '</span>' : ''.padEnd(12)) + r[1] : '';
+          var plainLen = 30 + 2 + 12 + (r ? r[1].replace(/<[^>]+>/g, '').replace('&amp;', '&').length : 0); cols = Math.max(cols, plainLen);
+          o += '<span class="rs">' + esc((art[k] || '').padEnd(30)) + '</span>  ' + right + '\n';
+        }
+        return '<pre class="fit" data-cols="' + cols + '">' + o + '</pre>';
+      },
+      kudos: function () { var b = document.getElementById('partyBtn'); if (b) { b.click(); return '🎉 thank you!'; } return 'kudos button not found'; },
+      clear: function () { out.innerHTML = ''; return null; },
+      echo: function (a) { return esc(a.join(' ')); },
+      cat: function (a) {
+        var f = (a[0] || '').replace(/^\.\//, '');
+        if (f === 'about.txt') return esc(aboutText());
+        if (f === 'bridge.txt') return wide(document.getElementById('bridge-art').textContent, 'rs');
+        if (f === 'llms.txt') { browse('llms.txt', 'llms.txt'); return 'opening llms.txt…'; }
+        if (f === 'news.log') { openApp('news'); return 'opening news.log in a window…'; }
+        return 'cat: ' + esc(f || '') + ': No such file (try <span class="dim">ls</span>)';
+      },
+      open: function (a) {
+        var f = (a[0] || '').toLowerCase().replace(/^\.\//, '');
+        if (f === 'academic-cv.pdf' || f === 'cv' || f === 'cv.pdf') { browse('academic-cv.pdf', 'Academic CV'); return 'opening academic-cv.pdf…'; }
+        if (f === 'llms.txt') { browse('llms.txt', 'llms.txt'); return 'opening llms.txt…'; }
+        if (f === 'compare' || f === 'compare/') { browse('compare/', 'Scholé comparisons'); return 'opening compare/…'; }
+        var app = ALIAS[f]; if (app) { openApp(app); return 'opening ' + esc(f) + '…'; }
+        return 'open: ' + esc(f) + ': not found (try <span class="dim">ls</span>)';
+      },
+      exit: function () { hideWin(term, 'closing'); return null; }
+    };
+    /* ---- ask: free-text questions answered from the page's own content ---- */
+    var DOCS = null, STOP = {};
+    'a an and are as at be but by do does did for from has have how i in is it its of on or that the this to was were what when where which who why with you your vini vinitra she her about me tell'.split(' ').forEach(function (w) { STOP[w] = 1; });
+    function buildIndex() {
+      DOCS = [];
+      function add(app, title, text, el) { text = (text || '').replace(/\s+/g, ' ').trim(); if (text.length > 20) DOCS.push({ app: app, title: (title || '').replace(/\s+/g, ' ').trim(), text: text, el: el, words: (title + ' ' + text).toLowerCase() }); }
+      document.querySelectorAll('#about .resume-content > p, #about .resume-content > ul').forEach(function (p) { add('about', 'About', p.textContent, p); });
+      document.querySelectorAll('.cube').forEach(function (c) { add('research', c.querySelector('.cube-title').textContent, (c.querySelector('.cube-meta') || {}).textContent + ' ' + (c.querySelector('.cube-authors') || {}).textContent + ' ' + (c.querySelector('.cube-abstract') || {}).textContent, c); });
+      document.querySelectorAll('#experience .resume-item, #education .resume-item, #speaking .resume-item').forEach(function (r) { var h = r.querySelector('h3'); add(r.closest('section').id, h ? h.textContent : '', r.textContent, r); });
+      document.querySelectorAll('.award-card, .talk-item').forEach(function (a) { add(a.closest('section') ? a.closest('section').id : 'awards', '', a.textContent, a); });
+      document.querySelectorAll('#news .news-item').forEach(function (n) { add('news', (n.querySelector('.news-date') || {}).textContent, n.textContent, n); });
+      document.querySelectorAll('#about .press-card').forEach(function (n) { add('about', (n.querySelector('.press-card-source') || {}).textContent, n.textContent, n); });
+    }
+    function tokens(q) { return q.toLowerCase().replace(/[^a-z0-9éèàüö@.+\s-]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; }); }
+    function ask(q) {
+      if (!DOCS) buildIndex();
+      var ts = tokens(q); if (!ts.length) return 'ask me something specific — e.g. <span class="dim">what is schole</span>, <span class="dim">phd thesis</span>, <span class="dim">microsoft</span>, <span class="dim">best paper</span>';
+      var scored = DOCS.map(function (d) {
+        var s = 0; ts.forEach(function (t) { var n = d.words.split(t).length - 1; if (n) { s += Math.min(n, 3) * (t.length > 3 ? 1.2 : 0.6); if (d.title.toLowerCase().indexOf(t) >= 0) s += 2; } });
+        if (ts.length > 1 && d.words.indexOf(ts.join(' ')) >= 0) s += 3;
+        return { d: d, s: s / Math.sqrt(1 + d.text.length / 400) };
+      }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+      if (!scored.length) return 'nothing on the site matches <span class="hi">' + esc(q) + '</span>. try <span class="dim">ls</span> or ask about research, Scholé, teaching, awards, news.';
+      var label = { about: 'about.txt', research: 'research/', experience: 'industry/', education: 'education/', speaking: 'teaching/', awards: 'awards/', news: 'news.log' };
+      return scored.map(function (x, i) {
+        var d = x.d, t = d.text, lo = t.toLowerCase(), pos = -1;
+        ts.forEach(function (w) { var p = lo.indexOf(w); if (p >= 0 && (pos < 0 || p < pos)) pos = p; });
+        var start = Math.max(0, pos - 90), snip = (start ? '…' : '') + t.slice(start, start + 260) + (start + 260 < t.length ? '…' : '');
+        ts.forEach(function (w) { snip = snip.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '[[hl]]$1[[/hl]]'); });
+        snip = esc(snip).split('[[hl]]').join('<span class="hi">').split('[[/hl]]').join('</span>');
+        return (i ? '\n' : '') + '<span class="rs">' + (d.title ? esc(d.title) : esc(label[d.app] || d.app)) + '</span> <span class="dim">· ' + (label[d.app] || d.app) + '</span>\n' + snip;
+      }).join('\n') + '\n<span class="dim">→ open ' + (label[scored[0].d.app] || scored[0].d.app) + ' to read more</span>';
+    }
+    CMDS.ask = function (a) { return ask(a.join(' ')); };
+    CMDS['?'] = CMDS.ask;
+    CMDS.cd = function (a) { var f = (a[0] || ''); if (f === '..' || f === '/' || f === '~' || f === '-') return 'there is no escape from vinitra.sh'; return CMDS.open(a); };
+    CMDS.man = CMDS.help;
+    CMDS.sudo = function (a) {
+      var s = a.join(' ').toLowerCase();
+      if (/make me a sandwich/.test(s)) return 'okay.\n' + esc('      _____________\n     /  ~~~~~~~~~  \\\n    |  ~ lettuce ~  |\n    |   ~ tomato ~  |\n    |  ~~ cheese ~~ |\n     \\_____________/');
+      if (/rm\s+-rf/.test(s)) return CMDS.rm(a.slice(1));
+      return 'nice try 😂';
+    };
+    CMDS.rm = function (a) {
+      if (!/-rf?|-fr?/.test(a[0] || '') || !/^\/?$|^\/\*?$|^~$|^\*$/.test(a[1] || '')) return 'rm: refusing — this desktop is read-only (and loved)';
+      var open = wins.filter(function (w) { return !w.classList.contains('hidden') && w !== term; }), names = ['about.txt', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'cv.pdf'], k = 0;
+      var bar = document.createElement('div'); out.appendChild(bar);
+      var id = setInterval(function () {
+        k++; var pct = Math.round(k / names.length * 100);
+        bar.innerHTML = '<span class="dim">removing ' + names[k - 1] + '</span>\n[' + '#'.repeat(Math.round(pct / 5)).padEnd(20, '.') + '] ' + pct + '%';
+        var w = open[k - 1]; if (w) hideWin(w, 'closing');
+        body.scrollTop = body.scrollHeight;
+        if (k >= names.length) { clearInterval(id); setTimeout(function () { print('<span class="hi">just kidding.</span> restoring…'); open.forEach(function (w) { openApp(w.dataset.app, { silent: true }); }); focusWin(term); }, 700); }
+      }, 260);
+      return null;
+    };
+    var vimMode = false, vimTries = 0;
+    CMDS.vim = CMDS.vi = CMDS.nvim = function (a) {
+      vimMode = true; vimTries = 0;
+      return '<span class="dim">' + ('~\n'.repeat(6)) + '"' + esc(a[0] || 'untitled.txt') + '" [New]</span>\n<span class="hi">-- INSERT --</span>   <span class="dim">(you know how this goes)</span>';
+    };
+    function vimInput(v) {
+      var q = v.trim();
+      if (/^:(q|q!|wq|x|wq!|qa|qa!)$/.test(q) || q === 'ZZ' || q === 'ZQ') {
+        vimTries++;
+        if (vimTries === 1) return 'E37: No write since last change (add ! to override) <span class="dim">… that\'s not it either</span>';
+        if (vimTries === 2) return 'nice try. <span class="dim">one more</span>';
+        vimMode = false; return '<span class="hi">you escaped vim.</span> most people never do.';
+      }
+      if (q === ':help' || q === 'help') return ':q to quit <span class="dim">(allegedly)</span>';
+      return '<span class="dim">-- INSERT --</span> ' + esc(v);
+    }
+    CMDS.cowsay = function (a) {
+      var t = a.join(' ') || 'moo'; var w = t.length;
+      return esc(' ' + '_'.repeat(w + 2) + '\n< ' + t + ' >\n ' + '-'.repeat(w + 2) + '\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||');
+    };
+    CMDS.matrix = function () {
+      var W = 52, H = 12, pre = document.createElement('pre'), drops = [], n = 0;
+      for (var i = 0; i < W; i++) drops.push({ y: Math.random() * H | 0, s: 0.4 + Math.random() * 0.8, p: Math.random() });
+      var rows = []; for (var y = 0; y < H; y++) rows.push(new Array(W).fill(' '));
+      out.appendChild(pre);
+      var id = setInterval(function () {
+        for (var x = 0; x < W; x++) { var d = drops[x]; d.p += d.s; if (d.p >= 1) { d.p = 0; d.y = (d.y + 1) % H; rows[d.y][x] = 'ｱｲｳｴｵｶｷｸｹｺ01'[Math.random() * 12 | 0]; } if (Math.random() < 0.08) rows[Math.random() * H | 0][x] = ' '; }
+        pre.textContent = rows.map(function (r) { return r.join(''); }).join('\n'); body.scrollTop = body.scrollHeight;
+        if (++n > 70) { clearInterval(id); pre.textContent += '\n[wake up, neo]'; }
+      }, 70);
+      return null;
+    };
+    CMDS.banner = function () { var b = document.querySelector('.ascii-banner'); return b ? wide(b.textContent, 'hi') : ''; };
+    CMDS.fortune = function () {
+      var q = ['Explanations are for people, not for models.', 'Teach a student to teach, and you learn twice.', 'The youngest M.S. in Berkeley history was also the most sleep-deprived.', 'Interoperability is love. — ONNX, probably', 'ls -la your assumptions before you train on them.'];
+      return q[Math.random() * q.length | 0];
+    };
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = hist[hi]; } e.preventDefault(); return; }
+      if (e.key === 'ArrowDown') { if (hi < hist.length - 1) { hi++; inp.value = hist[hi]; } else { hi = hist.length; inp.value = ''; } e.preventDefault(); return; }
+      if (e.key !== 'Enter') return;
+      var v = inp.value.trim(); inp.value = ''; if (!v) return;
+      hist.push(v); hi = hist.length;
+      print('<span class="dim">$</span> ' + esc(v));
+      run(v);
+    });
+    function run(v) {
+      if (vimMode) { print(vimInput(v)); return; }
+      var parts = v.split(/\s+/), c = parts[0].toLowerCase(), args = parts.slice(1);
+      var fn = CMDS[c]; var r = fn ? fn(args) : ask(v);
+      if (r !== null && r !== undefined) print(r);
+    }
+    window.vsTermRun = function (v) { v = (v || '').trim(); if (!v) return; hist.push(v); hi = hist.length; print('<span class="dim">$</span> ' + esc(v)); run(v); };
+    term.querySelector('.win-body').addEventListener('click', function (e) { if (!e.target.closest('a')) inp.focus(); });
+  }
+
+  /* ---------- initial state: boot → bridge resolves → about.txt opens ---------- */
+  var hash = (location.hash || '').replace('#', '');
+  var start = byApp[hash] ? hash : 'about';
+  wins.forEach(function (w) { w.classList.add('hidden'); });
+  if (hash && byApp[hash]) openApp(start, { silent: true });
+  else if (REDUCED || MOBILE()) openApp('about', { silent: true });
+  else (function waitBridge() { if (bridgeDone && !boot) openApp('about', { silent: true }); else setTimeout(waitBridge, 150); })();
+  if (hash === 'press') { openApp('about', { silent: true }); setTimeout(function () { var p = document.getElementById('press'); if (p) p.scrollIntoView(); }, 200); }
+
+  /* cube expand inside its window: keep the existing scrollIntoView behaviour sane */
+  window.addEventListener('resize', function () { if (!MOBILE()) return; });
+})();
