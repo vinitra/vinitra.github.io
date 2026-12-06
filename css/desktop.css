@@ -282,6 +282,13 @@ body.cheat .win{background:rgba(5,25,28,.55)}
 .win-body .award-card.top .ascii-medal img{width:44px;height:44px}
 .win-body .award-card:hover .ascii-trophy,.win-body .award-card:hover .ascii-medal pre{transform:translateY(-6px) rotate(-3deg);filter:drop-shadow(0 12px 16px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,214,150,.5))}
 .win-body .award-card:hover .ascii-medal img{transform:translate(-50%,calc(-50% - 6px)) rotate(-3deg)}
+.award-list{margin:0 0 2rem;font-family:var(--mono);font-size:.82rem;line-height:1.6}
+.award-list-title{color:var(--mint);margin-bottom:.4rem}
+.award-list ul{list-style:none;margin:0;padding:0 0 0 .2rem}
+.award-list li{position:relative;padding-left:1.3rem;color:#cfe9e2}
+.award-list li::before{content:'-';position:absolute;left:.2rem;color:#6fa89b}
+.award-list a{color:var(--mint)}
+.win-body .award-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 /* engraved nameplate */
 .win-body .award-card>span:last-child{position:relative;z-index:1;padding:.35rem .5rem;border-radius:3px;background:linear-gradient(180deg,#1a3a3e,#0f2a2e);box-shadow:inset 0 0 0 1px rgba(241,199,91,.35),0 2px 4px rgba(0,0,0,.4);max-width:100%}
 .win-body .award-card a{color:#ffe7a8}.win-body .award-card a:hover{color:#fff}
