@@ -32,7 +32,7 @@
 
     <!-- Custom styles for this template -->
     <link href="css/resume.min.css?v=36" rel="stylesheet">
-    <link href="css/desktop.css?v=28" rel="stylesheet">
+    <link href="css/desktop.css?v=36" rel="stylesheet">
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 
     <link rel="shortcut icon" href="old/images/favicon.ico" type="image/x-icon">
@@ -46,6 +46,7 @@
     <div id="boot" aria-hidden="true"><pre></pre></div>
     <div class="wallpaper" aria-hidden="true"></div>
     <canvas class="wall-canvas" aria-hidden="true"></canvas>
+    <div class="wall-hint" aria-hidden="true"><i class="fa fa-mouse-pointer"></i><span><b>click</b> the sky for birds · <b>click twice</b> for a boat · <b>three times</b> for clouds</span></div>
     <div class="wall-welcome" aria-hidden="true">welcome to<br>dr. vinitra swamy's desktop!</div>
     <pre id="bridge-art" hidden aria-hidden="true">
 
@@ -199,12 +200,12 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
     </div>
 
     <main class="windows">
-      <section class="win about-term" data-app="about" data-w="820" data-h="640" data-x="312" data-y="18" role="dialog" aria-label="Vinitra Swamy">
+      <section class="win" data-app="about" data-w="820" data-h="640" data-x="312" data-y="18" role="dialog" aria-label="Vinitra Swamy">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Vinitra Swamy<span class="path">~/about.txt</span></div></header>
         <div class="win-body">
 <section class="resume-section p-3 p-lg-5 d-flex d-column" id="about">
         <div class="my-auto">
-          <div class="about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="cat about.txt"></span><span class="cursor"></span></div>
+          <div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="cat about.txt"></span><span class="cursor"></span></div>
 <pre class="ascii-banner" aria-hidden="true"><span>██╗   ██╗██╗███╗   ██╗██╗████████╗██████╗  █████╗     ███████╗██╗    ██╗ █████╗ ███╗   ███╗██╗   ██╗
 ██║   ██║██║████╗  ██║██║╚══██╔══╝██╔══██╗██╔══██╗    ██╔════╝██║    ██║██╔══██╗████╗ ████║╚██╗ ██╔╝
 ██║   ██║██║██╔██╗ ██║██║   ██║   ██████╔╝███████║    ███████╗██║ █╗ ██║███████║██╔████╔██║ ╚████╔╝
@@ -361,7 +362,10 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
     </div>
   </a>
 </div>
-<div class="about-end"><label class="ps" for="aboutCli">vinitra@schole:~ $</label> <input id="aboutCli" class="about-cli" type="text" placeholder="type here — try: open research · neofetch · what is schole?" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div class="about-desc">this prompt is a real shell for the site. type a command and press enter — it runs right here. try <b>open research</b> to open a window, <b>neofetch</b> for a one-screen summary, <b>cat about.txt</b> to print this page, <b>ls</b> to list everything, or just ask a question in plain words like <b>what is schole?</b> or <b>best paper</b> and it will answer from the content on this site. <b>help</b> lists every command. start with <b>fortune</b>.</div>
+<div class="about-out term-out"></div>
+<div class="about-try"><span class="dim">try:</span> <button type="button" class="try-cmd" data-cmd="fortune">fortune</button> <button type="button" class="try-cmd" data-cmd="neofetch">neofetch</button> <button type="button" class="try-cmd" data-cmd="open research">open research</button> <button type="button" class="try-cmd" data-cmd="what is schole?">what is schole?</button></div>
+<div class="about-end"><label class="ps" for="aboutCli">vinitra@schole:~ $</label> <input id="aboutCli" class="about-cli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div>
             </div>
             <div class="resume-date text-md-right">
             </div>
@@ -374,6 +378,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="research" data-w="980" data-h="660" role="dialog" aria-label="Selected Research">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Selected Research<span class="path">~/research/</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="cat research/*.md"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="research">
         <div class="my-auto">
           <h2 class="mb-4">Selected Research</h2>
@@ -753,6 +758,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="experience" data-w="780" data-h="600" role="dialog" aria-label="Industry">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Industry<span class="path">~/industry/</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="ls -la industry/"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="experience">
         <div class="my-auto">
         <h2 class="mb-5">Industry</h2>
@@ -836,6 +842,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="education" data-w="720" data-h="540" role="dialog" aria-label="Education">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Education<span class="path">~/education/</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="cat education.txt"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="education">
         <div class="my-auto">
           <h2 class="mb-5">Education</h2>
@@ -923,6 +930,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="speaking" data-w="840" data-h="640" role="dialog" aria-label="Teaching">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Teaching<span class="path">~/teaching/</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="ls teaching/"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="speaking">
         <div class="my-auto">
           <h2 class="mb-5">Teaching Experience </h2>
@@ -1060,6 +1068,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="awards" data-w="780" data-h="580" role="dialog" aria-label="Awards">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Awards<span class="path">~/awards/</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="ls awards/"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="awards">
         <div class="my-auto">
           <h2 class="mb-5">Awards</h2>
@@ -1151,6 +1160,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win" data-app="news" data-w="740" data-h="640" role="dialog" aria-label="News">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">News<span class="path">~/news.log</span></div></header>
         <div class="win-body">
+<div class="win-prompt about-prompt"><span class="ps">vinitra@schole:~ $</span> <span class="cmd" data-cmd="tail -f news.log"></span><span class="cursor"></span></div>
 <section class="resume-section p-3 p-lg-5 d-flex flex-column" id="news">
         <div class="my-auto">
           <h2 class="mb-4">News</h2>
@@ -1434,7 +1444,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <button class="dock-item kudos" data-label="Send kudos 🎉" type="button" id="dockKudos"><span class="g">🎉</span><span class="n" id="dockKudosCount">·</span></button>
     </footer>
 
-    <script src="js/desktop.js?v=23"></script>
+    <script src="js/desktop.js?v=30"></script>
     <!-- dock kudos mirrors the About kudos button -->
     <script>
       (function(){

@@ -64,8 +64,8 @@
     focusWin(w);
     if (!opts.silent && history.replaceState) history.replaceState(null, '', '#' + app);
     if (app === 'terminal') setTimeout(function () { var i = w.querySelector('input'); if (i) i.focus(); }, 60);
-    if (app === 'about' && !w.dataset.typed) {
-      w.dataset.typed = '1'; var cmdEl = w.querySelector('.about-prompt .cmd'), cur = w.querySelector('.about-prompt .cursor');
+    if (!w.dataset.typed && w.querySelector('.win-prompt')) {
+      w.dataset.typed = '1'; var cmdEl = w.querySelector('.win-prompt .cmd'), cur = w.querySelector('.win-prompt .cursor');
       if (cmdEl) { var txt = cmdEl.dataset.cmd || '', k = 0; if (REDUCED) cmdEl.textContent = txt; else (function tk() { if (k <= txt.length) { cmdEl.textContent = txt.slice(0, k++); setTimeout(tk, 45); } else if (cur) cur.style.display = 'none'; })(); }
     }
   }
@@ -212,7 +212,7 @@
         ctx.fillStyle = 'rgba(' + col + ',' + a + ')'; ctx.fillText(chr, px, py);
       }
       ctx.restore();
-      if (!resolving && !bridgeDone) { bridgeDone = true; var wl = document.querySelector('.wall-welcome'); if (wl) wl.classList.add('on'); }
+      if (!resolving && !bridgeDone) { bridgeDone = true; var wl = document.querySelector('.wall-welcome'); if (wl) wl.classList.add('on'); var wh = document.querySelector('.wall-hint'); if (wh) { setTimeout(function () { wh.classList.add('on'); }, 1800); setTimeout(function () { wh.classList.remove('on'); }, 16000); } }
       return resolving || anyGlow || lit;
     }
     function loop(now) { var busy = draw(now); raf = busy ? requestAnimationFrame(loop) : 0; }
@@ -224,6 +224,22 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
   })();
   else bridgeDone = true;
+
+  /* ---------- awards: ascii trophies + medals ---------- */
+  (function () {
+    var TROPHY = "  ___________\n '._==_==_=_.'\n .-\\:      /-.\n| (|:.     |) |\n '-|:.     |-'\n   \\::.    /\n    '::. .'\n      ) (\n    _.' '._\n   `\"\"\"\"\"\"\"`";
+    var MEDAL = "   \\     /\n    \\   /\n     \\_/\n   .-'''-.\n  /       \\\n |         |\n |         |\n  \\       /\n   '-...-'";
+    document.querySelectorAll('.award-card').forEach(function (card) {
+      var ic = card.querySelector('.award-icon'); if (!ic) return;
+      if (ic.classList.contains('award-logo')) {
+        var img = ic.querySelector('img'), wrap = document.createElement('span'); wrap.className = 'ascii-medal';
+        var pre = document.createElement('pre'); pre.textContent = MEDAL; wrap.appendChild(pre); if (img) wrap.appendChild(img);
+        ic.replaceWith(wrap);
+      } else {
+        var t = document.createElement('pre'); t.className = 'ascii-trophy'; t.textContent = TROPHY; ic.replaceWith(t);
+      }
+    });
+  })();
 
   /* ---------- easter eggs ---------- */
   function toast(msg, ms) { var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg; document.body.appendChild(t); requestAnimationFrame(function () { t.classList.add('on'); }); setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 400); }, ms || 2600); }
@@ -258,31 +274,40 @@
     pop.innerHTML = zones.map(function (z) { return '<div><span>' + z[0] + '</span><b>' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: z[1] }) + '</b></div>'; }).join('');
     document.body.appendChild(pop); setTimeout(function () { document.addEventListener('click', function h(e) { if (!pop.contains(e.target) && e.target !== clockEl) { pop.remove(); document.removeEventListener('click', h); } }); }, 0);
   });
-  /* 4. one click on the wallpaper: clouds roll in · double-click: a boat sails under the bridge */
-  var wallEl = document.querySelector('.wallpaper'), clickTimer = 0;
-  if (wallEl) {
-    wallEl.addEventListener('click', function () { clearTimeout(clickTimer); clickTimer = setTimeout(clouds, 260); });
-    wallEl.addEventListener('dblclick', function () { clearTimeout(clickTimer); boat(); });
+  /* 4. wallpaper gestures — click: birds + a plane · double-click: a boat · triple-click: clouds */
+  var wallEl = document.querySelector('.wallpaper'), wclicks = 0, wtimer = 0;
+  if (wallEl) wallEl.addEventListener('click', function () {
+    var wh = document.querySelector('.wall-hint'); if (wh) wh.classList.remove('on');
+    wclicks++; clearTimeout(wtimer);
+    wtimer = setTimeout(function () { var n = wclicks; wclicks = 0; if (n === 1) birds(); else if (n === 2) boat(); else clouds(); }, 230);
+  });
+  function birds() {
+    if (document.querySelector('.flock')) return;
+    var wrap = document.createElement('div'); wrap.className = 'flock';
+    var H = innerHeight, top = H * 0.22;
+    var form = [[0, 0], [-34, 18], [34, 18], [-68, 36], [68, 36], [-102, 54], [102, 54]];
+    var birdsEl = form.map(function (p, i) {
+      var b = document.createElement('span'); b.className = 'bird'; b.textContent = '^v^';
+      b.style.left = (120 + p[0]) + 'px'; b.style.top = (top + p[1]) + 'px'; b.style.animationDelay = (i * 0.06) + 's'; wrap.appendChild(b); return b;
+    });
+    var plane = document.createElement('pre'); plane.className = 'plane'; plane.textContent = '      __|__\n*---o--(_)--o---*'; plane.style.top = (H * 0.12) + 'px'; wrap.appendChild(plane);
+    document.body.appendChild(wrap);
+    var f = 0, flap = setInterval(function () { f++; birdsEl.forEach(function (b, i) { b.textContent = ((f + i) % 2) ? '-v-' : '^v^'; }); }, 160);
+    setTimeout(function () { clearInterval(flap); wrap.remove(); }, 13000);
   }
-  var CLOUDS = [
-    "        .-~~~-.\n   .- ~ ~-(       )_ _\n  /                     ~ -.\n |                           \\\n  \\                         .'\n    ~- . _____________ . -~",
-    "            _ _\n        .-~     ~-.\n     .-~           ~-.\n   .~                 ~.\n  (                     )\n   ~-. _ _ _ _ _ _ _ .-~",
-    "                 .--.\n      .-.      .-(    ).\n   .-(   )-.  (___.__)__)\n  (___.__)__)",
-    "       .-~~~-.\n     .'       '.\n   .'           '.\n  (               )\n   '-.._______..-'",
-    "    _(    )_\n  _(        )__\n (            __)\n  (_ _ _ _ _ _)"
-  ];
   function clouds() {
     if (document.querySelector('.clouds')) return;
     var wrap = document.createElement('div'); wrap.className = 'clouds';
     var H = innerHeight, base = window.vsWaterY ? vsWaterY() : H * 0.7;
-    var specs = [[0, base - H * .46, 1.1, 18], [1, base - H * .32, .8, 23], [2, base - H * .4, 1.4, 27], [3, base - H * .24, .75, 20], [4, base - H * .52, 1.0, 25], [5, base - H * .29, 1.25, 30]];
+    var specs = [[0, base - H * .46, 1.1, 9], [1, base - H * .32, .8, 12], [2, base - H * .4, 1.4, 14], [3, base - H * .24, .75, 10], [4, base - H * .52, 1.0, 13], [5, base - H * .29, 1.25, 15]];
     specs.forEach(function (s, i) {
       var c = document.createElement('pre'); c.className = 'cloud'; c.textContent = CLOUDS[i % CLOUDS.length];
-      c.style.top = Math.max(44, s[1]) + 'px'; c.style.fontSize = (9 * s[2]) + 'px'; c.style.animationDuration = s[3] + 's'; c.style.animationDelay = (s[0] * 0.8) + 's';
+      if (i === 2) { var tag = document.createElement('span'); tag.className = 'cloud-tag'; tag.textContent = 'carl'; c.appendChild(tag); }
+      c.style.top = Math.max(44, s[1]) + 'px'; c.style.fontSize = (9 * s[2]) + 'px'; c.style.animationDuration = s[3] + 's'; c.style.animationDelay = (s[0] * 0.25) + 's'; c.style.left = (-8 - s[0] * 9) + 'vw';
       wrap.appendChild(c);
     });
     document.body.appendChild(wrap);
-    setTimeout(function () { wrap.classList.add('out'); setTimeout(function () { wrap.remove(); }, 2600); }, 12000);
+    setTimeout(function () { wrap.classList.add('out'); setTimeout(function () { wrap.remove(); }, 1500); }, 9000);
   }
   function boat() { if (document.querySelector('.boat') || !window.vsWaterY) return; var b = document.createElement('pre'); b.className = 'boat'; b.textContent = '    |\\\n    | \\\n  __|__\\__\n  \\______/'; b.style.top = (vsWaterY() - 52) + 'px'; document.body.appendChild(b); setTimeout(function () { b.remove(); }, 14000); }
   /* 7. kudos milestones */
@@ -296,23 +321,24 @@
     new MutationObserver(check).observe(cnt, { childList: true, characterData: true, subtree: true }); check();
   })();
 
+  document.querySelectorAll('.try-cmd').forEach(function (b) { b.addEventListener('click', function () { var o = document.querySelector('.about-out'); if (window.vsTermRun) vsTermRun(b.dataset.cmd, o); var i = document.getElementById('aboutCli'); if (i) i.focus(); }); });
   var aboutCli = document.getElementById('aboutCli');
   if (aboutCli) aboutCli.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return; var v = aboutCli.value.trim(); if (!v) return; aboutCli.value = '';
-    openApp('terminal'); setTimeout(function () { if (window.vsTermRun) vsTermRun(v); }, 80);
+    var o = document.querySelector('.about-out'); if (window.vsTermRun) vsTermRun(v, o);
   });
 
   /* ---------- terminal ---------- */
   var term = byApp.terminal;
   if (term) {
-    var out = term.querySelector('.term-out'), inp = term.querySelector('input'), body = term.querySelector('.win-body');
+    var out = term.querySelector('.term-out'), inp = term.querySelector('input'), body = term.querySelector('.win-body'), outTarget = out, scrollEl = body;
     var hist = [], hi = 0;
     var FILES = ['about.txt', 'bridge.txt', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
     var ALIAS = { 'about.txt': 'about', about: 'about', research: 'research', 'research/': 'research', industry: 'experience', 'industry/': 'experience', experience: 'experience', education: 'education', 'education/': 'education', teaching: 'speaking', 'teaching/': 'speaking', speaking: 'speaking', awards: 'awards', 'awards/': 'awards', news: 'news', 'news.log': 'news', press: 'about', 'press/': 'about' };
-    function print(html, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; out.appendChild(d); fitAll(); body.scrollTop = body.scrollHeight; }
+    function print(html, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; outTarget.appendChild(d); fitAll(); scrollEl.scrollTop = scrollEl.scrollHeight; }
     function fitAll() {
-      var avail = body.clientWidth - 32;
-      out.querySelectorAll('pre.fit').forEach(function (p) {
+      var avail = scrollEl.clientWidth - 32;
+      outTarget.querySelectorAll('pre.fit').forEach(function (p) {
         var cols = parseInt(p.dataset.cols, 10) || 80; var fs = Math.min(12.5, avail / cols / 0.602); p.style.fontSize = fs + 'px'; p.style.lineHeight = '1.15';
       });
     }
@@ -346,7 +372,7 @@
         return '<pre class="fit" data-cols="' + cols + '">' + o + '</pre>';
       },
       kudos: function () { var b = document.getElementById('partyBtn'); if (b) { b.click(); return '🎉 thank you!'; } return 'kudos button not found'; },
-      clear: function () { out.innerHTML = ''; return null; },
+      clear: function () { outTarget.innerHTML = ''; return null; },
       echo: function (a) { return esc(a.join(' ')); },
       cat: function (a) {
         var f = (a[0] || '').replace(/^\.\//, '');
@@ -412,12 +438,12 @@
     CMDS.rm = function (a) {
       if (!/-rf?|-fr?/.test(a[0] || '') || !/^\/?$|^\/\*?$|^~$|^\*$/.test(a[1] || '')) return 'rm: refusing — this desktop is read-only (and loved)';
       var open = wins.filter(function (w) { return !w.classList.contains('hidden') && w !== term; }), names = ['about.txt', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'cv.pdf'], k = 0;
-      var bar = document.createElement('div'); out.appendChild(bar);
+      var bar = document.createElement('div'); outTarget.appendChild(bar);
       var id = setInterval(function () {
         k++; var pct = Math.round(k / names.length * 100);
         bar.innerHTML = '<span class="dim">removing ' + names[k - 1] + '</span>\n[' + '#'.repeat(Math.round(pct / 5)).padEnd(20, '.') + '] ' + pct + '%';
         var w = open[k - 1]; if (w) hideWin(w, 'closing');
-        body.scrollTop = body.scrollHeight;
+        scrollEl.scrollTop = scrollEl.scrollHeight;
         if (k >= names.length) { clearInterval(id); setTimeout(function () { print('<span class="hi">just kidding.</span> restoring…'); open.forEach(function (w) { openApp(w.dataset.app, { silent: true }); }); focusWin(term); }, 700); }
       }, 260);
       return null;
@@ -446,10 +472,10 @@
       var W = 52, H = 12, pre = document.createElement('pre'), drops = [], n = 0;
       for (var i = 0; i < W; i++) drops.push({ y: Math.random() * H | 0, s: 0.4 + Math.random() * 0.8, p: Math.random() });
       var rows = []; for (var y = 0; y < H; y++) rows.push(new Array(W).fill(' '));
-      out.appendChild(pre);
+      outTarget.appendChild(pre);
       var id = setInterval(function () {
         for (var x = 0; x < W; x++) { var d = drops[x]; d.p += d.s; if (d.p >= 1) { d.p = 0; d.y = (d.y + 1) % H; rows[d.y][x] = 'ｱｲｳｴｵｶｷｸｹｺ01'[Math.random() * 12 | 0]; } if (Math.random() < 0.08) rows[Math.random() * H | 0][x] = ' '; }
-        pre.textContent = rows.map(function (r) { return r.join(''); }).join('\n'); body.scrollTop = body.scrollHeight;
+        pre.textContent = rows.map(function (r) { return r.join(''); }).join('\n'); scrollEl.scrollTop = scrollEl.scrollHeight;
         if (++n > 70) { clearInterval(id); pre.textContent += '\n[wake up, neo]'; }
       }, 70);
       return null;
@@ -474,7 +500,12 @@
       var fn = CMDS[c]; var r = fn ? fn(args) : ask(v);
       if (r !== null && r !== undefined) print(r);
     }
-    window.vsTermRun = function (v) { v = (v || '').trim(); if (!v) return; hist.push(v); hi = hist.length; print('<span class="dim">$</span> ' + esc(v)); run(v); };
+    window.vsTermRun = function (v, target) {
+      v = (v || '').trim(); if (!v) return; hist.push(v); hi = hist.length;
+      outTarget = target || out; scrollEl = outTarget.closest('.win-body') || body;
+      print('<span class="dim">$</span> ' + esc(v)); run(v);
+      outTarget = out; scrollEl = body;
+    };
     term.querySelector('.win-body').addEventListener('click', function (e) { if (!e.target.closest('a')) inp.focus(); });
   }
 
