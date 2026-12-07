@@ -84,20 +84,40 @@
   }
   window.vsOpen = openApp;
   function browse(url, title) {
-    var w = byApp.browser; if (!w) { window.open(url, '_blank', 'noopener'); return; }
-    w.querySelector('.browser-frame').src = url;
-    w.querySelector('.browser-url').textContent = location.origin + '/' + url.replace(/^\//, '');
-    w.querySelector('.browser-ext').href = url;
+    var w = byApp.browser; if (!w || MOBILE()) { window.open(url, '_blank', 'noopener'); return; }
+    var frame = w.querySelector('.browser-frame'), solo = w.querySelector('.browser-img');
+    if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url)) {
+      frame.src = 'about:blank'; frame.hidden = true; solo.hidden = false; solo.src = url;
+      var im = new Image(); im.onload = function () {
+        var maxW = layer.clientWidth - 40, maxH = layer.clientHeight - 100, chrome = 42 + 36;
+        var sc = Math.min(1, maxW / im.naturalWidth, (maxH - chrome) / im.naturalHeight);
+        var ww = Math.max(320, Math.round(im.naturalWidth * sc)), hh = Math.round(im.naturalHeight * sc) + chrome;
+        w.style.width = ww + 'px'; w.style.height = hh + 'px'; w.style.left = Math.max(8, Math.round((layer.clientWidth - ww) / 2)) + 'px'; w.style.top = Math.max(8, Math.round((layer.clientHeight - hh) / 2) - 20) + 'px'; w.dataset.placed = '1';
+      }; im.src = url;
+    } else { solo.hidden = true; solo.src = ''; frame.hidden = false; if (w.dataset.imgSized) { delete w.dataset.placed; } }
+    w.dataset.imgSized = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url) ? '1' : '';
+    var abs = /^https?:/i.test(url) ? url : location.origin + '/' + url.replace(/^\//, '');
+    if (!frame.hidden) frame.src = url;
+    w.querySelector('.browser-url').textContent = abs;
+    w.querySelector('.browser-ext').href = abs;
+    var note = w.querySelector('.browser-note'); if (note) note.hidden = !/^https?:/i.test(url) || url.indexOf(location.origin) === 0;
     w.querySelector('.win-title').firstChild.nodeValue = title || 'Browser';
     w.querySelector('.win-title .path').textContent = url;
     openApp('browser', { silent: true });
   }
   window.vsBrowse = browse;
   document.querySelectorAll('[data-browse]').forEach(function (el) { el.addEventListener('click', function () { browse(el.dataset.browse, el.dataset.btitle); }); });
-  /* every external link leaves the desktop in a new tab (most sites refuse to be framed) */
-  document.querySelectorAll('.win-body a[href]').forEach(function (a) {
-    var h = a.getAttribute('href') || '';
-    if (/^https?:/i.test(h) && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  /* every link opens inside the desktop Browser window (cmd/ctrl-click or the ↗ button still opens a real tab) */
+  function isExternalish(a) { var h = a.getAttribute('href') || ''; return /^https?:/i.test(h) || /\.(pdf|png|jpe?g|txt)$/i.test(h) || /^(compare|classic)\//.test(h); }
+  document.querySelectorAll('.win-body a[href], .desk-icons a[href], .dock a[href]').forEach(function (a) {
+    if (!isExternalish(a) || a.classList.contains('browser-ext')) return;
+    a.rel = 'noopener noreferrer';
+    a.addEventListener('click', function (e) {
+      if (MOBILE()) { a.target = '_blank'; return; }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault(); e.stopPropagation();
+      var title = (a.textContent || '').replace(/\s+/g, ' ').trim() || a.hostname; browse(a.href, title.length > 48 ? title.slice(0, 45) + '…' : title);
+    });
   });
 
   /* ---------- wire launchers ---------- */
@@ -358,18 +378,13 @@
       date: function () { return new Date().toString(); },
       neofetch: function () {
         var rows = [
-          ['', '<span class="hi">vinitra</span>@<span class="hi">schole</span>'], ['', '-----------------'],
           ['OS', 'vinitra.sh 2026.12'], ['Role', 'CEO &amp; co-founder, Scholé AI'], ['Teaches', 'Harvard Agentic AI Intensives'],
-          ['PhD', 'EPFL CS · 2025 · Patrick Denantes Prize'], ['M.S.', 'UC Berkeley EECS (20 y/o)'], ['B.A.', 'UC Berkeley CS'], ['Prior', 'Microsoft AI (ONNX), Google, LinkedIn, IBM'],
-          ['Papers', document.querySelectorAll('.cube').length + ' selected'], ['Shell', 'zsh · Editor vim (sorry)'], ['Mail', 'vinitra@berkeley.edu']
+          ['PhD', 'EPFL CS 2025 · Explainable AI · Patrick Denantes Prize'], ['M.S.', 'UC Berkeley EECS (20 y/o)'], ['B.A.', 'UC Berkeley CS'],
+          ['Prior', 'Microsoft AI (ONNX), Google, LinkedIn, IBM'], ['Papers', document.querySelectorAll('.cube').length + ' selected'],
+          ['Shell', 'zsh · Editor vim (sorry)'], ['Mail', 'vinitra@berkeley.edu']
         ];
-        var art = NEOFETCH.split('\n'), n = Math.max(art.length, rows.length), o = '', cols = 0;
-        for (var k = 0; k < n; k++) {
-          var r = rows[k], right = r ? (r[0] ? '<span class="hi">' + r[0].padEnd(12) + '</span>' : ''.padEnd(12)) + r[1] : '';
-          var plainLen = 30 + 2 + 12 + (r ? r[1].replace(/<[^>]+>/g, '').replace('&amp;', '&').length : 0); cols = Math.max(cols, plainLen);
-          o += '<span class="rs">' + esc((art[k] || '').padEnd(30)) + '</span>  ' + right + '\n';
-        }
-        return '<pre class="fit" data-cols="' + cols + '">' + o + '</pre>';
+        return '<div class="nf"><pre class="nf-art rs">' + esc(NEOFETCH) + '</pre><div class="nf-rows"><div class="nf-head"><span class="hi">vinitra</span>@<span class="hi">schole</span><br>-----------------</div>' +
+          rows.map(function (r) { return '<div class="nf-row"><span class="hi">' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div></div>';
       },
       kudos: function () { var b = document.getElementById('partyBtn'); if (b) { b.click(); return '🎉 thank you!'; } return 'kudos button not found'; },
       clear: function () { outTarget.innerHTML = ''; return null; },
@@ -397,7 +412,7 @@
     'a an and are as at be but by do does did for from has have how i in is it its of on or that the this to was were what when where which who why with you your vini vinitra she her about me tell'.split(' ').forEach(function (w) { STOP[w] = 1; });
     function buildIndex() {
       DOCS = [];
-      function add(app, title, text, el) { text = (text || '').replace(/\s+/g, ' ').trim(); if (text.length > 20) DOCS.push({ app: app, title: (title || '').replace(/\s+/g, ' ').trim(), text: text, el: el, words: (title + ' ' + text).toLowerCase() }); }
+      function add(app, title, text, el) { text = (text || '').replace(/\s+/g, ' ').trim(); if (text.length > 20) DOCS.push({ app: app, title: (title || '').replace(/\s+/g, ' ').trim(), text: text, el: el, words: fold(title + ' ' + text) }); }
       document.querySelectorAll('#about .resume-content > p, #about .resume-content > ul').forEach(function (p) { add('about', 'About', p.textContent, p); });
       document.querySelectorAll('.cube').forEach(function (c) { add('research', c.querySelector('.cube-title').textContent, (c.querySelector('.cube-meta') || {}).textContent + ' ' + (c.querySelector('.cube-authors') || {}).textContent + ' ' + (c.querySelector('.cube-abstract') || {}).textContent, c); });
       document.querySelectorAll('#experience .resume-item, #education .resume-item, #speaking .resume-item').forEach(function (r) { var h = r.querySelector('h3'); add(r.closest('section').id, h ? h.textContent : '', r.textContent, r); });
@@ -405,19 +420,33 @@
       document.querySelectorAll('#news .news-item').forEach(function (n) { add('news', (n.querySelector('.news-date') || {}).textContent, n.textContent, n); });
       document.querySelectorAll('#about .press-card').forEach(function (n) { add('about', (n.querySelector('.press-card-source') || {}).textContent, n.textContent, n); });
     }
-    function tokens(q) { return q.toLowerCase().replace(/[^a-z0-9éèàüö@.+\s-]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; }); }
+    function fold(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function tokens(q) { return fold(q).replace(/[^a-z0-9@.+\s-]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; }); }
+    var FAQ = [
+      [/schol[eé]|your (company|startup)|what do you (do|build)/, '<span class="hi">Scholé AI</span> is the AI-for-education company I co-founded and run as CEO (EPFL spin-off, 2024). It is an AI-native learning platform that turns a company\'s own documents, tools and policies into adaptive, measurable training — trusted by Berkeley and Harvard teams for AI fluency. We raised a <span class="hi">$3M seed</span> in January 2026 led by ACE Ventures. → <a href="https://schole.ai" target="_blank" rel="noopener">schole.ai</a> · <span class="dim">open news</span> for coverage'],
+      [/\b(phd|thesis|dissertation|doctor)/, 'My <span class="hi">PhD in Computer Science</span> is from EPFL (2025), co-advised by Tanja Käser and Martin Jaggi. The thesis, <i>A Human-Centric Approach to Explainable AI for Personalized Education</i>, won the <span class="hi">Patrick Denantes Memorial Prize</span> for EPFL\'s best CS thesis. <span class="dim">open research</span> for the papers behind it.'],
+      [/who (are|is) (you|vini)|about you|yourself|what does vini do/, 'I\'m <span class="hi">Vinitra Swamy</span>: AI researcher, CEO & co-founder of Scholé AI, and teaching faculty for Harvard\'s Agentic AI Intensives. PhD EPFL (best-thesis prize), M.S. UC Berkeley EECS at 20, ex-Microsoft AI (ONNX). <span class="dim">neofetch</span> has the one-screen version.'],
+      [/\b(email|contact|reach|mail|hire|collab)/, 'Email <a href="mailto:vinitra@berkeley.edu">vinitra@berkeley.edu</a>. LinkedIn, GitHub, Scholar and X are the icons under my photo.'],
+      [/harvard|teach|intensive|course|lecture/, 'I\'m <span class="hi">teaching faculty for Harvard DSI\'s AI Intensives</span> (GenAI, Agentic AI, AI Leadership with HBS) — Forbes named them the #1 way to learn agents in 2026, with 5,000+ industry participants. Before that: Data 8 at Berkeley (250 students, 30 staff), CSE/STAT 416 at UW, and TA roles at EPFL. <span class="dim">open teaching</span> for all of it.'],
+      [/microsoft|onnx/, 'Two years at <span class="hi">Microsoft AI</span> as a lead engineer on <span class="hi">ONNX</span>, the open standard for AI model interoperability, working with 30+ companies (Nvidia, Intel, Amazon, Meta). <span class="dim">open industry</span> for details.'],
+      [/berkeley|youngest|claim to fame|20/, 'I graduated from <span class="hi">UC Berkeley</span> with a B.A. in CS and then an M.S. in EECS at <span class="hi">20</span> — the youngest M.S. CS recipient in Berkeley\'s history — and later taught Data 8 there.'],
+      [/where (are you|do you live)|based|location|lausanne|san francisco/, 'Between <span class="hi">San Francisco</span> and <span class="hi">Lausanne</span> these days — Scholé is a Swiss-born company with a Bay Area footprint. Click the clock in the menubar to see both time zones.'],
+      [/awards?|prizes?|honou?rs?/, 'Headline honors: Patrick Denantes Memorial Prize (EPFL best CS thesis), Rising Stars in Data Science (Stanford/UCSD/UChicago), G-Research PhD Prize, Learning Engineering Tools Competition winner. <span class="dim">open awards</span> for the full shelf.']
+    ];
     function ask(q) {
       if (!DOCS) buildIndex();
+      var fq = fold(q);
+      for (var f = 0; f < FAQ.length; f++) if (FAQ[f][0].test(fq)) return FAQ[f][1];
       var ts = tokens(q); if (!ts.length) return 'ask me something specific — e.g. <span class="dim">what is schole</span>, <span class="dim">phd thesis</span>, <span class="dim">microsoft</span>, <span class="dim">best paper</span>';
       var scored = DOCS.map(function (d) {
-        var s = 0; ts.forEach(function (t) { var n = d.words.split(t).length - 1; if (n) { s += Math.min(n, 3) * (t.length > 3 ? 1.2 : 0.6); if (d.title.toLowerCase().indexOf(t) >= 0) s += 2; } });
+        var s = 0; ts.forEach(function (t) { var n = d.words.split(t).length - 1; if (n) { s += Math.min(n, 3) * (t.length > 3 ? 1.2 : 0.6); if (fold(d.title).indexOf(t) >= 0) s += 2; } });
         if (ts.length > 1 && d.words.indexOf(ts.join(' ')) >= 0) s += 3;
         return { d: d, s: s / Math.sqrt(1 + d.text.length / 400) };
       }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
       if (!scored.length) return 'nothing on the site matches <span class="hi">' + esc(q) + '</span>. try <span class="dim">ls</span> or ask about research, Scholé, teaching, awards, news.';
       var label = { about: 'about.txt', research: 'research/', experience: 'industry/', education: 'education/', speaking: 'teaching/', awards: 'awards/', news: 'news.log' };
       return scored.map(function (x, i) {
-        var d = x.d, t = d.text, lo = t.toLowerCase(), pos = -1;
+        var d = x.d, t = d.text, lo = fold(t), pos = -1;
         ts.forEach(function (w) { var p = lo.indexOf(w); if (p >= 0 && (pos < 0 || p < pos)) pos = p; });
         var start = Math.max(0, pos - 90), snip = (start ? '…' : '') + t.slice(start, start + 260) + (start + 260 < t.length ? '…' : '');
         ts.forEach(function (w) { snip = snip.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '[[hl]]$1[[/hl]]'); });
@@ -481,9 +510,25 @@
       return null;
     };
     CMDS.banner = function () { var b = document.querySelector('.ascii-banner'); return b ? wide(b.textContent, 'hi') : ''; };
+    var FORTUNES = [
+      'Explanations are for people, not for models.', 'Teach a student to teach, and you learn twice.', 'The youngest M.S. in Berkeley history was also the most sleep-deprived.',
+      'Interoperability is love. — ONNX, probably', 'ls -la your assumptions before you train on them.', 'A good tutor asks the question you were about to ask.',
+      'If the explainer disagrees with the other explainer, the student is the ground truth.', 'Learning at scale is still learning one person at a time.', 'rm -rf doubt; mkdir courage',
+      'The best feedback is the one students act on, whoever wrote it.', 'Every model is a hypothesis about a person.', 'Coffee is a dependency, not a devDependency.',
+      'Attention is all you need. Office hours are all they want.', 'You cannot grade what you did not teach.', 'Build the thing you wished existed when you were nineteen.',
+      'Fog rolls in. The bridge is still there.', 'Ship it, then write the paper.', 'Knowledge tracing: the art of noticing before the exam does.',
+      'Explainable means someone could argue with it.', 'There is no escape from vinitra.sh. (See: cd ..)', 'A Golden Gate a day keeps the deadlines away.',
+      'Interpretability is a courtesy to future you.', 'The agent will not read the syllabus either.', 'Personalization without privacy is just surveillance with a smile.',
+      'Zoom out: it is a learning problem.', 'Data 8 taught 2,000 undergraduates. It taught me more.', 'The thesis is done. The questions are not.',
+      'Trust is a feature. Measure it.', 'Say the quiet part in the abstract.', 'Multimodal, multitask, still one coffee.',
+      'A kind reviewer and a strict one are the same person on different days.', 'If it works in Lausanne and Berkeley, it works.', 'Fortune favours the bold and the well-rested.',
+      'Type help. It is cheaper than guessing.', 'The real easter egg was the kudos we gave along the way.', 'Teaching is debugging with empathy.'
+    ], deck = [], lastF = -1;
+    try { deck = JSON.parse(sessionStorage.getItem('vs-fortunes') || '[]'); } catch (e) { deck = []; }
     CMDS.fortune = function () {
-      var q = ['Explanations are for people, not for models.', 'Teach a student to teach, and you learn twice.', 'The youngest M.S. in Berkeley history was also the most sleep-deprived.', 'Interoperability is love. — ONNX, probably', 'ls -la your assumptions before you train on them.'];
-      return q[Math.random() * q.length | 0];
+      if (!deck.length) { deck = FORTUNES.map(function (_, i) { return i; }); for (var k = deck.length - 1; k > 0; k--) { var r = Math.random() * (k + 1) | 0, t = deck[k]; deck[k] = deck[r]; deck[r] = t; } if (deck[deck.length - 1] === lastF) { var t2 = deck[0]; deck[0] = deck[deck.length - 1]; deck[deck.length - 1] = t2; } }
+      var i = deck.pop(); lastF = i; try { sessionStorage.setItem('vs-fortunes', JSON.stringify(deck)); } catch (e) { }
+      return FORTUNES[i];
     };
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowUp') { if (hi > 0) { hi--; inp.value = hist[hi]; } e.preventDefault(); return; }

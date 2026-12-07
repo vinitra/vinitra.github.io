@@ -32,7 +32,7 @@
 
     <!-- Custom styles for this template -->
     <link href="css/resume.min.css?v=36" rel="stylesheet">
-    <link href="css/desktop.css?v=38" rel="stylesheet">
+    <link href="css/desktop.css?v=42" rel="stylesheet">
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 
     <link rel="shortcut icon" href="old/images/favicon.ico" type="image/x-icon">
@@ -150,10 +150,12 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
 │ ┌──────┴─┐
 │ │  ≡≡≡   │
 └─┴────────┘</pre><small>teaching/</small></button>
-      <button class="dicon" data-open="awards" type="button"><pre aria-hidden="true">  \\   //
-   \\_//
-  .-&#x27;&#x27;&#x27;-.
+      <button class="dicon" data-open="awards" type="button"><pre aria-hidden="true">  \     /
+   \   /
+    \_/
+  .-&quot;&quot;&quot;-.
  /  ★★★  \
+|    1    |
  \       /
   &#x27;-...-&#x27;</pre><small>awards/</small></button>
       <button class="dicon" data-open="news" type="button"><pre aria-hidden="true">┌───────┐
@@ -362,7 +364,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
     </div>
   </a>
 </div>
-<div class="about-desc">this prompt is a real shell for the site. type a command and press enter — it runs right here. try <b>open research</b> to open a window, <b>neofetch</b> for a one-screen summary, <b>cat about.txt</b> to print this page, <b>ls</b> to list everything, or just ask a question in plain words like <b>what is schole?</b> or <b>best paper</b> and it will answer from the content on this site. <b>help</b> lists every command. start with <b>fortune</b>.</div>
+<div class="about-desc">a real shell. type a command or ask a question — it runs right here. <b>help</b> lists everything.</div>
 <div class="about-out term-out"></div>
 <div class="about-try"><span class="dim">try:</span> <button type="button" class="try-cmd" data-cmd="fortune">fortune</button> <button type="button" class="try-cmd" data-cmd="neofetch">neofetch</button> <button type="button" class="try-cmd" data-cmd="open research">open research</button> <button type="button" class="try-cmd" data-cmd="what is schole?">what is schole?</button></div>
 <div class="about-end"><label class="ps" for="aboutCli">vinitra@schole:~ $</label> <input id="aboutCli" class="about-cli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div>
@@ -1423,10 +1425,11 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
         </div>
         <div class="win-resize" aria-hidden="true"></div>
       </section>
-      <section class="win browser" data-app="browser" data-w="820" data-h="640" role="dialog" aria-label="Browser">
+      <section class="win browser" data-app="browser" data-w="1040" data-h="720" role="dialog" aria-label="Browser">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Browser<span class="path"></span></div></header>
         <div class="browser-bar"><span class="browser-url" aria-live="polite"></span><a class="browser-ext" href="#" target="_blank" rel="noopener" title="Open in a new tab">open in new tab ↗</a></div>
-        <div class="win-body"><iframe class="browser-frame" title="Page" src="about:blank"></iframe></div>
+        <div class="browser-note" hidden>some sites refuse to load inside another page. if this stays blank, use <b>open in new tab ↗</b>.</div>
+        <div class="win-body"><iframe class="browser-frame" title="Page" src="about:blank"></iframe><img class="browser-img" alt="" hidden></div>
         <div class="win-resize" aria-hidden="true"></div>
       </section>
     </main>
@@ -1445,7 +1448,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <button class="dock-item kudos" data-label="Send kudos 🎉" type="button" id="dockKudos"><span class="g">🎉</span><span class="n" id="dockKudosCount">·</span></button>
     </footer>
 
-    <script src="js/desktop.js?v=30"></script>
+    <script src="js/desktop.js?v=35"></script>
     <!-- dock kudos mirrors the About kudos button -->
     <script>
       (function(){
@@ -1469,7 +1472,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
           card.addEventListener('click', function (e) {
             if (e.target.closest('a, button, .cube-toggle, .cube-abstract')) return;
             if (window.getSelection && String(window.getSelection())) return;
-            window.open(link.href, '_blank', 'noopener');
+            if (window.vsBrowse) vsBrowse(link.href, link.textContent.trim() || link.href); else window.open(link.href, '_blank', 'noopener');
           });
         });
       })();
