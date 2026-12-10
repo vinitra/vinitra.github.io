@@ -4,6 +4,7 @@
   var MOBILE = function () { return window.matchMedia('(max-width: 820px)').matches; };
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var layer = document.querySelector('.windows');
+  var dim = document.createElement('div'); dim.className = 'sheet-dim'; document.body.appendChild(dim);
   var wins = Array.prototype.slice.call(document.querySelectorAll('.win'));
   var byApp = {};
   wins.forEach(function (w) { byApp[w.dataset.app] = w; });
@@ -75,6 +76,7 @@
     setTimeout(function () { w.classList.remove(cls); w.classList.add('hidden'); syncChrome(); }, 230);
   }
   function syncChrome() {
+    if (MOBILE()) document.body.classList.toggle('sheet-open', wins.some(function (w) { return !w.classList.contains('hidden'); }));
     document.querySelectorAll('.dock-item[data-open]').forEach(function (d) {
       var w = byApp[d.dataset.open]; d.classList.toggle('run', !!w && !w.classList.contains('hidden'));
     });
@@ -82,6 +84,7 @@
       var w = byApp[b.dataset.open]; b.classList.toggle('on', !!w && w.classList.contains('active') && !w.classList.contains('hidden'));
     });
   }
+  dim.addEventListener('click', function () { var a = document.querySelector('.win:not(.hidden)'); if (a) hideWin(a, 'closing'); });
   window.vsOpen = openApp;
   function browse(url, title) {
     var w = byApp.browser; if (!w || MOBILE()) { window.open(url, '_blank', 'noopener'); return; }
@@ -164,6 +167,23 @@
     });
     tb.addEventListener('lostpointercapture', function () { dragging = false; w.style.transition = ''; });
 
+    /* mobile: the window is a bottom sheet — drag the bar down to dismiss */
+    var sy2 = 0, dy2 = 0, sheet = false;
+    tb.addEventListener('pointerdown', function (e) {
+      if (!MOBILE() || e.target.closest('.dots')) return;
+      sheet = true; sy2 = e.clientY; dy2 = 0; w.style.transition = 'none';
+      try { tb.setPointerCapture(e.pointerId); } catch (err) { }
+    });
+    tb.addEventListener('pointermove', function (e) {
+      if (!sheet) return; dy2 = Math.max(0, e.clientY - sy2);
+      if (dy2 > 2) w.style.transform = 'translateY(' + dy2 + 'px)';
+    });
+    function endSheet() {
+      if (!sheet) return; sheet = false; w.style.transition = ''; w.style.transform = '';
+      if (dy2 > 90) hideWin(w, 'closing');
+    }
+    tb.addEventListener('pointerup', endSheet); tb.addEventListener('pointercancel', endSheet);
+
     /* resize */
     var rz = w.querySelector('.win-resize'); var rs = false, rw, rh, rx, ry;
     if (rz) {
@@ -189,7 +209,7 @@
 
   /* wallpaper: the Golden Gate Bridge in live ASCII — resolves on load, glows International Orange near the cursor */
   var wc = document.querySelector('.wall-canvas'), bridgeSrc = document.getElementById('bridge-art'), bridgeDone = false;
-  if (wc && bridgeSrc && !MOBILE()) (function () {
+  if (wc && bridgeSrc) (function () {
     var ctx = wc.getContext('2d');
     var lines = bridgeSrc.textContent.replace(/^\n/, '').split('\n'), ROWS = lines.length, COLS = 0;
     lines.forEach(function (l) { COLS = Math.max(COLS, l.length); });
@@ -205,11 +225,19 @@
     window.vsBridgeGlow = function (sec) { glowUntil = performance.now() + sec * 1000; go(); };
     window.vsWaterY = function () { return oy + (ROWS - 7) * ch; };
     function size() {
+      var mob = MOBILE();
       wc.width = innerWidth * dpr; wc.height = innerHeight * dpr;
       cw = innerWidth / COLS; ch = cw * 1.9;
-      var maxH = innerHeight * 0.62; if (ROWS * ch > maxH) { ch = maxH / ROWS; cw = ch / 1.9; }
-      ox = (innerWidth - COLS * cw) / 2; oy = innerHeight - 70 - ROWS * ch;
-      var wl = document.querySelector('.wall-welcome'); if (wl) { wl.style.left = (ox + COLS * cw / 2) + 'px'; wl.style.top = (oy + 10.5 * ch) + 'px'; wl.style.fontSize = Math.max(16, Math.min(36, cw * 4.6)) + 'px'; }
+      var maxH = innerHeight * (mob ? 0.34 : 0.62); if (ROWS * ch > maxH) { ch = maxH / ROWS; cw = ch / 1.9; }
+      ox = (innerWidth - COLS * cw) / 2; oy = innerHeight - (mob ? 78 : 70) - ROWS * ch;
+      var wl = document.querySelector('.wall-welcome');
+      if (!wl) return;
+      if (mob) {
+        var ic = document.querySelector('.desk-icons'), top = ic ? ic.getBoundingClientRect().bottom : innerHeight * 0.4;
+        wl.style.left = '50%'; wl.style.fontSize = ''; wl.style.top = Math.round((top + oy) / 2) + 'px';
+      } else {
+        wl.style.left = (ox + COLS * cw / 2) + 'px'; wl.style.top = (oy + 10.5 * ch) + 'px'; wl.style.fontSize = Math.max(16, Math.min(36, cw * 4.6)) + 'px';
+      }
     }
     size();
     function draw(now) {
@@ -232,7 +260,7 @@
         ctx.fillStyle = 'rgba(' + col + ',' + a + ')'; ctx.fillText(chr, px, py);
       }
       ctx.restore();
-      if (!resolving && !bridgeDone) { bridgeDone = true; var wl = document.querySelector('.wall-welcome'); if (wl) wl.classList.add('on'); var wh = document.querySelector('.wall-hint'); if (wh) { setTimeout(function () { wh.classList.add('on'); }, 1800); setTimeout(function () { wh.classList.remove('on'); }, 16000); } }
+      if (!resolving && !bridgeDone) { bridgeDone = true; var wl = document.querySelector('.wall-welcome'); if (wl) wl.classList.add('on'); var wh = document.querySelector('.wall-hint'); if (wh) { if (MOBILE()) wh.querySelector('span').innerHTML = '<b>tap</b> the sky for birds · <b>twice</b> for a boat · <b>three times</b> for clouds'; setTimeout(function () { wh.classList.add('on'); }, 1800); setTimeout(function () { wh.classList.remove('on'); }, 16000); } }
       return resolving || anyGlow || lit;
     }
     function loop(now) { var busy = draw(now); raf = busy ? requestAnimationFrame(loop) : 0; }
@@ -371,7 +399,22 @@
     }
     var NEOFETCH = document.getElementById('neofetch-art') ? document.getElementById('neofetch-art').textContent : '';
     var CMDS = {
-      help: function () { return '<span class="hi">commands</span>\n  help · ls · open &lt;name&gt; · cat about.txt · neofetch · matrix · cowsay · banner · fortune · kudos · clear\n  or just type a question — <span class="dim">what is schole?</span> · <span class="dim">phd thesis</span> · <span class="dim">best paper</span> · <span class="dim">microsoft</span>'; },
+      help: function () {
+        var rows = [
+          ['ls', 'list everything on the desktop'],
+          ['open &lt;name&gt;', 'open a window — about · research · industry · education · teaching · awards · news · cv'],
+          ['cat about.txt', 'print the bio right here'],
+          ['neofetch', 'the one-screen summary of vini'],
+          ['&lt;a question&gt;', 'just type it in plain words — <span class="dim">what is schole? · phd thesis · best paper · how do i reach you</span>'],
+          ['fortune', 'one line from the lab notebook'],
+          ['kudos', 'send a 🎉 — it is counted across every visitor'],
+          ['matrix · cowsay · banner', 'purely decorative'],
+          ['clear', 'wipe the screen']
+        ];
+        return '<div class="motd"><div class="motd-title">this is a small shell over the website. everything on the desktop is reachable from here:</div>' +
+          rows.map(function (r) { return '<div class="motd-row"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>'; }).join('') +
+          '<div class="dim motd-foot">there are a few easter eggs too. the obvious things work.</div></div>';
+      },
       ls: function () { return FILES.join('   '); },
       pwd: function () { return '/home/vinitra'; },
       whoami: function () { return 'vinitra swamy — AI researcher · CEO &amp; co-founder, Scholé AI · teaching faculty, Harvard DSI'; },
@@ -559,8 +602,11 @@
   var start = byApp[hash] ? hash : 'about';
   wins.forEach(function (w) { w.classList.add('hidden'); });
   if (hash && byApp[hash]) openApp(start, { silent: true });
-  else if (REDUCED || MOBILE()) openApp('about', { silent: true });
-  else (function waitBridge() { if (bridgeDone && !boot) openApp('about', { silent: true }); else setTimeout(waitBridge, 150); })();
+  else if (REDUCED) openApp('about', { silent: true });
+  else (function waitBridge() {
+    if (bridgeDone && !boot) setTimeout(function () { openApp('about', { silent: true }); }, MOBILE() ? 1100 : 0);
+    else setTimeout(waitBridge, 150);
+  })();
   if (hash === 'press') { openApp('about', { silent: true }); setTimeout(function () { var p = document.getElementById('press'); if (p) p.scrollIntoView(); }, 200); }
 
   /* cube expand inside its window: keep the existing scrollIntoView behaviour sane */
