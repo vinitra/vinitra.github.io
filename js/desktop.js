@@ -369,7 +369,14 @@
     new MutationObserver(check).observe(cnt, { childList: true, characterData: true, subtree: true }); check();
   })();
 
-  document.querySelectorAll('.try-cmd').forEach(function (b) { b.addEventListener('click', function () { var o = document.querySelector('.about-out'); if (window.vsTermRun) vsTermRun(b.dataset.cmd, o); var i = document.getElementById('aboutCli'); if (i) i.focus(); }); });
+  document.querySelectorAll('.try-cmd').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var win = b.closest('.win'), o = win ? win.querySelector('.term-out') : document.querySelector('.about-out');
+      if (window.vsTermRun) vsTermRun(b.dataset.cmd, o);
+      /* focusing the field on a phone opens the keyboard and zooms the page — don't */
+      if (!MOBILE()) { var i = win ? win.querySelector('input') : null; if (i) i.focus(); }
+    });
+  });
   var aboutCli = document.getElementById('aboutCli');
   if (aboutCli) aboutCli.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return; var v = aboutCli.value.trim(); if (!v) return; aboutCli.value = '';

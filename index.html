@@ -32,7 +32,7 @@
 
     <!-- Custom styles for this template -->
     <link href="css/resume.min.css?v=36" rel="stylesheet">
-    <link href="css/desktop.css?v=46" rel="stylesheet">
+    <link href="css/desktop.css?v=48" rel="stylesheet">
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 
     <link rel="shortcut icon" href="old/images/favicon.ico" type="image/x-icon">
@@ -366,7 +366,8 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
 </div>
 <div class="about-desc">a small shell over this website: every window, paper and link is reachable from here, and plain questions get real answers. type <b>help</b> to see what it knows.</div>
 <div class="about-out term-out"></div>
-<div class="about-try"><span class="dim">try:</span> <button type="button" class="try-cmd" data-cmd="help">help</button> <button type="button" class="try-cmd" data-cmd="fortune">fortune</button> <button type="button" class="try-cmd" data-cmd="neofetch">neofetch</button> <button type="button" class="try-cmd" data-cmd="open research">open research</button> <button type="button" class="try-cmd" data-cmd="what is schole?">what is schole?</button></div>
+<div class="about-try"><span class="dim">try:</span> <button type="button" class="try-cmd" data-cmd="help">help</button> <button type="button" class="try-cmd" data-cmd="neofetch">neofetch</button> <button type="button" class="try-cmd" data-cmd="open research">open research</button> <button type="button" class="try-cmd" data-cmd="what is schole?">what is schole?</button> <button type="button" class="try-cmd" data-cmd="cat about.txt">cat about.txt</button></div>
+<div class="about-try"><span class="dim">for fun:</span> <button type="button" class="try-cmd" data-cmd="fortune">fortune</button> <button type="button" class="try-cmd" data-cmd="cowsay moo">cowsay</button> <button type="button" class="try-cmd" data-cmd="matrix">matrix</button> <button type="button" class="try-cmd" data-cmd="banner">banner</button> <button type="button" class="try-cmd" data-cmd="kudos">kudos</button> <button type="button" class="try-cmd" data-cmd="sudo make me a sandwich">sudo</button> <button type="button" class="try-cmd" data-cmd="vim">vim</button></div>
 <div class="about-end"><label class="ps" for="aboutCli">vinitra@schole:~ $</label> <input id="aboutCli" class="about-cli" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></div>
             </div>
             <div class="resume-date text-md-right">
@@ -1411,8 +1412,11 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <section class="win term" data-app="terminal" data-w="680" data-h="420" role="dialog" aria-label="Terminal">
         <header class="win-tb"><div class="dots"><span class="d-close" role="button" tabindex="0" aria-label="Close"></span><span class="d-min" role="button" tabindex="0" aria-label="Minimise"></span><span class="d-max" role="button" tabindex="0" aria-label="Maximise"></span></div><div class="win-title">Terminal<span class="path">vinitra@schole:~</span></div></header>
         <div class="win-body">
-          <div class="term-hint"><span class="dim">vinitra.sh — </span><span class="hi">help</span> · <span class="hi">ls</span> · <span class="hi">open &lt;name&gt;</span> · <span class="hi">neofetch</span> · <span class="hi">matrix</span> · <span class="hi">cowsay</span> · <span class="dim">or just type a question, e.g.</span> <span class="hi">what is schole?</span></div>
-          <div class="term-out"><div class="motd"><div class="motd-title"><span class="hi">welcome to vinitra.sh</span> — a tiny shell over this website. things you can do:</div>
+          <div class="term-hint">
+            <div class="term-hint-line"><span class="dim">vinitra.sh —</span> tap a command below, or type your own · <span class="hi">help</span> lists everything</div>
+            <div class="about-try term-try"><span class="dim">try:</span> <button type="button" class="try-cmd" data-cmd="help">help</button> <button type="button" class="try-cmd" data-cmd="neofetch">neofetch</button> <button type="button" class="try-cmd" data-cmd="fortune">fortune</button> <button type="button" class="try-cmd" data-cmd="cowsay moo">cowsay</button> <button type="button" class="try-cmd" data-cmd="matrix">matrix</button> <button type="button" class="try-cmd" data-cmd="banner">banner</button> <button type="button" class="try-cmd" data-cmd="kudos">kudos</button> <button type="button" class="try-cmd" data-cmd="open research">open research</button></div>
+          </div>
+                    <div class="term-out"><div class="motd"><div class="motd-title"><span class="hi">welcome to vinitra.sh</span> — a tiny shell over this website. things you can do:</div>
 <div class="motd-row"><b>ls</b><span>see what's on the desktop</span></div>
 <div class="motd-row"><b>open research</b><span>open any window <span class="dim">(about, research, industry, education, teaching, awards, news, cv)</span></span></div>
 <div class="motd-row"><b>cat about.txt</b><span>read the bio right here</span></div>
@@ -1448,7 +1452,7 @@ ____  |   |   |   |   |   |   |    ║     ║    |   |   |   |   |   |   |   | 
       <button class="dock-item kudos" data-label="Send kudos 🎉" type="button" id="dockKudos"><span class="g">🎉</span><span class="n" id="dockKudosCount">·</span></button>
     </footer>
 
-    <script src="js/desktop.js?v=37"></script>
+    <script src="js/desktop.js?v=38"></script>
     <!-- dock kudos mirrors the About kudos button -->
     <script>
       (function(){
