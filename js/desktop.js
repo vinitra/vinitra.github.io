@@ -87,7 +87,10 @@
   dim.addEventListener('click', function () { var a = document.querySelector('.win:not(.hidden)'); if (a) hideWin(a, 'closing'); });
   window.vsOpen = openApp;
   function browse(url, title) {
-    var w = byApp.browser; if (!w || MOBILE()) { window.open(url, '_blank', 'noopener'); return; }
+    var w = byApp.browser, abs;
+    try { abs = new URL(url, location.href); } catch (e) { abs = null; }
+    /* other people's sites refuse to load inside a frame — give them a real tab */
+    if (!w || MOBILE() || (abs && abs.origin !== location.origin)) { window.open(abs ? abs.href : url, '_blank', 'noopener'); return; }
     var frame = w.querySelector('.browser-frame'), solo = w.querySelector('.browser-img');
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url)) {
       frame.src = 'about:blank'; frame.hidden = true; solo.hidden = false; solo.src = url;
@@ -111,15 +114,16 @@
   window.vsBrowse = browse;
   document.querySelectorAll('[data-browse]').forEach(function (el) { el.addEventListener('click', function () { browse(el.dataset.browse, el.dataset.btitle); }); });
   /* every link opens inside the desktop Browser window (cmd/ctrl-click or the ↗ button still opens a real tab) */
-  function isExternalish(a) { var h = a.getAttribute('href') || ''; return /^https?:/i.test(h) || /\.(pdf|png|jpe?g|txt)$/i.test(h) || /^(compare|classic)\//.test(h); }
   document.querySelectorAll('.win-body a[href], .desk-icons a[href], .dock a[href]').forEach(function (a) {
-    if (!isExternalish(a) || a.classList.contains('browser-ext')) return;
-    a.rel = 'noopener noreferrer';
+    if (a.classList.contains('browser-ext')) return;
+    var h = a.getAttribute('href') || '';
+    if (/^(mailto:|tel:|#)/i.test(h)) return;
+    if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener noreferrer'; return; }
     a.addEventListener('click', function (e) {
-      if (MOBILE()) { a.target = '_blank'; return; }
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      if (MOBILE() || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
       e.preventDefault(); e.stopPropagation();
-      var title = (a.textContent || '').replace(/\s+/g, ' ').trim() || a.hostname; browse(a.href, title.length > 48 ? title.slice(0, 45) + '…' : title);
+      var title = (a.textContent || '').replace(/\s+/g, ' ').trim() || h;
+      browse(a.href, title.length > 48 ? title.slice(0, 45) + '…' : title);
     });
   });
 
@@ -473,7 +477,7 @@
     function fold(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
     function tokens(q) { return fold(q).replace(/[^a-z0-9@.+\s-]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; }); }
     var FAQ = [
-      [/schol[eé]|your (company|startup)|what do you (do|build)/, '<span class="hi">Scholé AI</span> is the AI-for-education company Vinitra co-founded and runs as CEO (a spin-off of EPFL\'s ML4ED lab, 2025). It puts <span class="hi">learning in the flow of work</span>: a horizontal agentic learning layer that runs across the tools a team already uses, turning a company\'s own documents, products and policies into <span class="hi">role-specific, context-specific training</span> at enterprise scale, grounded in learning science research. Berkeley and Harvard teams use it for AI fluency. Scholé raised a <span class="hi">$3M seed</span> in January 2026 led by ACE Ventures. → <a href="https://schole.ai" target="_blank" rel="noopener">schole.ai</a> · <span class="dim">open news</span> for coverage'],
+            [/schol[eé]|your (company|startup)|what do you (do|build)/, '<span class="hi">Scholé AI</span> is the AI-for-education company I co-founded and run as CEO — a spin-off of EPFL\'s ML4ED lab, started in 2025. It is the learning platform trusted by Berkeley and Harvard as the best way to upskill enterprise teams on AI fluency. Scholé teaches people <span class="hi">while they work</span>, inside the tools they already use: a horizontal, agentic learning layer that runs across everything. It reads a company\'s own documents, products and policies, then builds the training each role and each task actually needs, for thousands of people at once, all grounded in learning science research. We raised a <span class="hi">$3M seed</span> in January 2026 led by ACE Ventures. → <a href="https://schole.ai" target="_blank" rel="noopener">schole.ai</a> · <span class="dim">open news</span> for coverage'],
       [/\b(phd|thesis|dissertation|doctor)/, 'My <span class="hi">PhD in Computer Science</span> is from EPFL (2025), co-advised by Tanja Käser and Martin Jaggi. The thesis, <i>A Human-Centric Approach to Explainable AI for Personalized Education</i>, won the <span class="hi">Patrick Denantes Memorial Prize</span> for EPFL\'s best CS thesis. <span class="dim">open research</span> for the papers behind it.'],
       [/who (are|is) (you|vini)|about you|yourself|what does vini do/, 'I\'m <span class="hi">Vinitra Swamy</span>: AI researcher, CEO & co-founder of Scholé AI, and teaching faculty for Harvard\'s Agentic AI Intensives. PhD EPFL (best-thesis prize), M.S. UC Berkeley EECS at 20, ex-Microsoft AI (ONNX). <span class="dim">neofetch</span> has the one-screen version.'],
       [/\b(email|contact|reach|mail|hire|collab)/, 'Email <a href="mailto:vinitra@berkeley.edu">vinitra@berkeley.edu</a>. LinkedIn, GitHub, Scholar and X are the icons under my photo.'],
