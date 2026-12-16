@@ -67,7 +67,16 @@
     if (app === 'terminal') setTimeout(function () { var i = w.querySelector('input'); if (i) i.focus(); }, 60);
     if (!w.dataset.typed && w.querySelector('.win-prompt')) {
       w.dataset.typed = '1'; var cmdEl = w.querySelector('.win-prompt .cmd'), cur = w.querySelector('.win-prompt .cursor');
-      if (cmdEl) { var txt = cmdEl.dataset.cmd || '', k = 0; if (REDUCED) cmdEl.textContent = txt; else (function tk() { if (k <= txt.length) { cmdEl.textContent = txt.slice(0, k++); setTimeout(tk, 45); } else if (cur) cur.style.display = 'none'; })(); }
+      var done = function () { w.classList.add('typed'); };
+      if (cmdEl) {
+        var txt = cmdEl.dataset.cmd || '', k = 0;
+        setTimeout(done, 4000);   /* never leave the output stuck behind a stalled animation */
+        if (REDUCED) { cmdEl.textContent = txt; done(); }
+        else setTimeout(function tk() {
+          if (k <= txt.length) { cmdEl.textContent = txt.slice(0, k++); setTimeout(tk, 52 + Math.random() * 46); }
+          else { if (cur) cur.style.display = 'none'; done(); }
+        }, 420);                  /* a beat before the first keystroke */
+      } else done();
     }
   }
   function hideWin(w, cls) {
@@ -115,7 +124,14 @@
     openApp('browser', { silent: true });
   }
   window.vsBrowse = browse;
-  document.querySelectorAll('[data-browse]').forEach(function (el) { el.addEventListener('click', function () { browse(el.dataset.browse, el.dataset.btitle); }); });
+  document.querySelectorAll('[data-browse]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      /* a modified click, or any click on a phone, keeps the link's own behaviour */
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      if (el.tagName === 'A') { if (MOBILE()) return; e.preventDefault(); }
+      browse(el.dataset.browse, el.dataset.btitle);
+    });
+  });
   /* every link opens inside the desktop Browser window (cmd/ctrl-click or the ↗ button still opens a real tab) */
   document.querySelectorAll('.win-body a[href], .desk-icons a[href], .dock a[href]').forEach(function (a) {
     if (a.classList.contains('browser-ext')) return;
