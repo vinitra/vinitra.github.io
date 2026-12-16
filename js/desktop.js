@@ -86,11 +86,13 @@
   }
   dim.addEventListener('click', function () { var a = document.querySelector('.win:not(.hidden)'); if (a) hideWin(a, 'closing'); });
   window.vsOpen = openApp;
+  var FRAMABLE = /(^|\.)schole\.ai$/i;   /* ours, and it allows framing */
   function browse(url, title) {
     var w = byApp.browser, abs;
     try { abs = new URL(url, location.href); } catch (e) { abs = null; }
+    var offsite = abs && abs.origin !== location.origin && !FRAMABLE.test(abs.hostname);
     /* other people's sites refuse to load inside a frame — give them a real tab */
-    if (!w || MOBILE() || (abs && abs.origin !== location.origin)) { window.open(abs ? abs.href : url, '_blank', 'noopener'); return; }
+    if (!w || MOBILE() || offsite) { window.open(abs ? abs.href : url, '_blank', 'noopener'); return; }
     var frame = w.querySelector('.browser-frame'), solo = w.querySelector('.browser-img');
     if (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url)) {
       frame.src = 'about:blank'; frame.hidden = true; solo.hidden = false; solo.src = url;
@@ -102,11 +104,12 @@
       }; im.src = url;
     } else { solo.hidden = true; solo.src = ''; frame.hidden = false; if (w.dataset.imgSized) { delete w.dataset.placed; } }
     w.dataset.imgSized = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(url) ? '1' : '';
-    var abs = /^https?:/i.test(url) ? url : location.origin + '/' + url.replace(/^\//, '');
+    var href = abs ? abs.href : url;
     if (!frame.hidden) frame.src = url;
-    w.querySelector('.browser-url').textContent = abs;
-    w.querySelector('.browser-ext').href = abs;
-    var note = w.querySelector('.browser-note'); if (note) note.hidden = !/^https?:/i.test(url) || url.indexOf(location.origin) === 0;
+    w.querySelector('.browser-url').textContent = href;
+    w.querySelector('.browser-ext').href = href;
+    var note = w.querySelector('.browser-note');
+    if (note) note.hidden = !abs || abs.origin === location.origin || FRAMABLE.test(abs.hostname);
     w.querySelector('.win-title').firstChild.nodeValue = title || 'Browser';
     w.querySelector('.win-title .path').textContent = url;
     openApp('browser', { silent: true });
@@ -118,7 +121,7 @@
     if (a.classList.contains('browser-ext')) return;
     var h = a.getAttribute('href') || '';
     if (/^(mailto:|tel:|#)/i.test(h)) return;
-    if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener noreferrer'; return; }
+    if (a.hostname && a.hostname !== location.hostname && !FRAMABLE.test(a.hostname)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; return; }
     a.addEventListener('click', function (e) {
       if (MOBILE() || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
       e.preventDefault(); e.stopPropagation();
@@ -392,7 +395,7 @@
   if (term) {
     var out = term.querySelector('.term-out'), inp = term.querySelector('input'), body = term.querySelector('.win-body'), outTarget = out, scrollEl = body;
     var hist = [], hi = 0;
-    var FILES = ['about.txt', 'bridge.txt', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
+    var FILES = ['about.txt', 'bridge.txt', 'vini-list', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
     var ALIAS = { 'about.txt': 'about', about: 'about', research: 'research', 'research/': 'research', industry: 'experience', 'industry/': 'experience', experience: 'experience', education: 'education', 'education/': 'education', teaching: 'speaking', 'teaching/': 'speaking', speaking: 'speaking', awards: 'awards', 'awards/': 'awards', news: 'news', 'news.log': 'news', press: 'about', 'press/': 'about' };
     function print(html, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; outTarget.appendChild(d); fitAll(); scrollEl.scrollTop = scrollEl.scrollHeight; }
     function fitAll() {
@@ -448,6 +451,7 @@
         if (f === 'about.txt') return esc(aboutText());
         if (f === 'bridge.txt') return wide(document.getElementById('bridge-art').textContent, 'rs');
         if (f === 'llms.txt') { browse('llms.txt', 'llms.txt'); return 'opening llms.txt…'; }
+        if (/^vini[-'’]?s?[- ]?list$/.test(f)) { browse('https://schole.ai/vini-list', "vini's list"); return "opening vini's list…"; }
         if (f === 'news.log') { openApp('news'); return 'opening news.log in a window…'; }
         return 'cat: ' + esc(f || '') + ': No such file (try <span class="dim">ls</span>)';
       },
@@ -455,6 +459,7 @@
         var f = (a[0] || '').toLowerCase().replace(/^\.\//, '');
         if (f === 'academic-cv.pdf' || f === 'cv' || f === 'cv.pdf') { browse('academic-cv.pdf', 'Academic CV'); return 'opening academic-cv.pdf…'; }
         if (f === 'llms.txt') { browse('llms.txt', 'llms.txt'); return 'opening llms.txt…'; }
+        if (/^vini[-'’]?s?[- ]?list$/.test(f)) { browse('https://schole.ai/vini-list', "vini's list"); return "opening vini's list…"; }
         if (f === 'compare' || f === 'compare/') { browse('compare/', 'Scholé comparisons'); return 'opening compare/…'; }
         var app = ALIAS[f]; if (app) { openApp(app); return 'opening ' + esc(f) + '…'; }
         return 'open: ' + esc(f) + ': not found (try <span class="dim">ls</span>)';
