@@ -86,7 +86,7 @@
   }
   dim.addEventListener('click', function () { var a = document.querySelector('.win:not(.hidden)'); if (a) hideWin(a, 'closing'); });
   window.vsOpen = openApp;
-  var FRAMABLE = /(^|\.)schole\.ai$/i;   /* ours, and it allows framing */
+  var FRAMABLE = /^(www\.)?schole\.ai$/i;   /* ours, and it allows framing — app.schole.ai does not */
   function browse(url, title) {
     var w = byApp.browser, abs;
     try { abs = new URL(url, location.href); } catch (e) { abs = null; }
@@ -329,7 +329,7 @@
     pop.innerHTML = zones.map(function (z) { return '<div><span>' + z[0] + '</span><b>' + new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: z[1] }) + '</b></div>'; }).join('');
     document.body.appendChild(pop); setTimeout(function () { document.addEventListener('click', function h(e) { if (!pop.contains(e.target) && e.target !== clockEl) { pop.remove(); document.removeEventListener('click', h); } }); }, 0);
   });
-  /* 4. wallpaper gestures — click: birds + a plane · double-click: a boat · triple-click: clouds */
+  /* 4. wallpaper gestures — click: birds · double-click: a boat · triple-click: clouds */
   var wallEl = document.querySelector('.wallpaper'), wclicks = 0, wtimer = 0;
   if (wallEl) wallEl.addEventListener('click', function () {
     var wh = document.querySelector('.wall-hint'); if (wh) wh.classList.remove('on');
@@ -345,7 +345,6 @@
       var b = document.createElement('span'); b.className = 'bird'; b.textContent = '^v^';
       b.style.left = (120 + p[0]) + 'px'; b.style.top = (top + p[1]) + 'px'; b.style.animationDelay = (i * 0.06) + 's'; wrap.appendChild(b); return b;
     });
-    var plane = document.createElement('pre'); plane.className = 'plane'; plane.textContent = '      __|__\n*---o--(_)--o---*'; plane.style.top = (H * 0.12) + 'px'; wrap.appendChild(plane);
     document.body.appendChild(wrap);
     var f = 0, flap = setInterval(function () { f++; birdsEl.forEach(function (b, i) { b.textContent = ((f + i) % 2) ? '-v-' : '^v^'; }); }, 160);
     setTimeout(function () { clearInterval(flap); wrap.remove(); }, 13000);
