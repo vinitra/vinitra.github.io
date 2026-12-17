@@ -626,13 +626,16 @@
         esc(t('.cube-authors')) + '\n<span class="dim">→ open research to read the abstract</span>';
     };
     CMDS.uptime = function () {
-      var start = new Date('2016-08-01'), y = (Date.now() - start) / 31557600000;
-      return ' up ' + Math.floor(y) + ' years teaching, ' + document.querySelectorAll('.cube').length +
-        ' papers, 5,000+ students\n load average: 0.72, 1.04, 2.31 <span class="dim">(deadline week)</span>';
+      var y = 28 + (new Date().getFullYear() - 2026);   /* ticks over each new year */
+      return ' up ' + y + ' years, ' + document.querySelectorAll('.cube').length +
+        ' papers, 5,000+ students taught\n load average: 0.72, 1.04, 2.31 <span class="dim">(deadline week)</span>';
     };
-    CMDS.coffee = CMDS.tea = function () {
-      return esc('     ( (\n      ) )\n   ........\n   |      |]\n   \\      /\n    `----\'') +
-        '\n<span class="dim">brewing… this is a static site, so you will have to make your own.</span>';
+    CMDS.tea = CMDS.chai = function () {
+      return esc("            ;,'\n     _o_    ;:;'\n ,-.'---`.__ ;\n((j`=====',-'\n `-\\     /\n    `-=-'") +
+        '\n<span class="dim">steeping. vini runs on tea.</span>';
+    };
+    CMDS.coffee = CMDS.espresso = CMDS.latte = function () {
+      return 'nice try, vini drinks <span class="hi">tea</span>.';
     };
     CMDS['8ball'] = CMDS.eightball = function (a) {
       if (!a.length) return 'ask it something: <span class="dim">8ball should i do a phd</span>';
@@ -670,7 +673,7 @@
       'Explanations are for people, not for models.', 'Teach a student to teach, and you learn twice.', 'The youngest M.S. in Berkeley history was also the most sleep-deprived.',
       'Interoperability is love. — ONNX, probably', 'ls -la your assumptions before you train on them.', 'A good tutor asks the question you were about to ask.',
       'If the explainer disagrees with the other explainer, the student is the ground truth.', 'Learning at scale is still learning one person at a time.', 'rm -rf doubt; mkdir courage',
-      'The best feedback is the one students act on, whoever wrote it.', 'Every model is a hypothesis about a person.', 'Coffee is a dependency, not a devDependency.',
+      'The best feedback is the one students act on, whoever wrote it.', 'Every model is a hypothesis about a person.', 'Tea is a dependency, not a devDependency.',
       'Attention is all you need. Office hours are all they want.', 'You cannot grade what you did not teach.', 'Build the thing you wished existed when you were nineteen.',
       'Fog rolls in. The bridge is still there.', 'Ship it, then write the paper.', 'Knowledge tracing: the art of noticing before the exam does.',
       'Explainable means someone could argue with it.', 'There is no escape from vinitra.sh. (See: cd ..)', 'A Golden Gate a day keeps the deadlines away.',
