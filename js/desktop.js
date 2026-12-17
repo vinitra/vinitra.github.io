@@ -610,7 +610,7 @@
       if (e.key !== 'Enter') return;
       var v = inp.value.trim(); inp.value = ''; if (!v) return;
       hist.push(v); hi = hist.length;
-      print('<span class="dim">$</span> ' + esc(v));
+      print('<span class="dim">$</span> ' + esc(v), 'cmd-echo');
       run(v);
     });
     function run(v) {
@@ -622,7 +622,7 @@
     window.vsTermRun = function (v, target) {
       v = (v || '').trim(); if (!v) return; hist.push(v); hi = hist.length;
       outTarget = target || out; scrollEl = outTarget.closest('.win-body') || body;
-      print('<span class="dim">$</span> ' + esc(v)); run(v);
+      print('<span class="dim">$</span> ' + esc(v), 'cmd-echo'); run(v);
       outTarget = out; scrollEl = body;
     };
     term.querySelector('.win-body').addEventListener('click', function (e) { if (!e.target.closest('a')) inp.focus(); });
