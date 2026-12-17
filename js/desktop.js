@@ -365,15 +365,22 @@
     var f = 0, flap = setInterval(function () { f++; birdsEl.forEach(function (b, i) { b.textContent = ((f + i) % 2) ? '-v-' : '^v^'; }); }, 160);
     setTimeout(function () { clearInterval(flap); wrap.remove(); }, 13000);
   }
+  var CLOUDS = [
+    "        .-~~~-.\n   .- ~ ~-(       )_ _\n  /                     ~ -.\n |                           \\\n  \\                         .'\n    ~- . _____________ . -~",
+    "            _ _\n        .-~     ~-.\n     .-~           ~-.\n   .~                 ~.\n  (                     )\n   ~-. _ _ _ _ _ _ _ .-~",
+    "                 .--.\n      .-.      .-(    ).\n   .-(   )-.  (___.__)__)\n  (___.__)__)",
+    "       .-~~~-.\n     .'       '.\n   .'           '.\n  (               )\n   '-.._______..-'",
+    "    _(    )_\n  _(        )__\n (            __)\n  (_ _ _ _ _ _)"
+  ];
   function clouds() {
     if (document.querySelector('.clouds')) return;
     var wrap = document.createElement('div'); wrap.className = 'clouds';
-    var H = innerHeight, base = window.vsWaterY ? vsWaterY() : H * 0.7;
-    var specs = [[0, base - H * .46, 1.1, 9], [1, base - H * .32, .8, 12], [2, base - H * .4, 1.4, 14], [3, base - H * .24, .75, 10], [4, base - H * .52, 1.0, 13], [5, base - H * .29, 1.25, 15]];
+    var H = innerHeight, top = H * 0.12, span = H * 0.3;
+    var specs = [[0, top + span * .05, 1.1, 9], [1, top + span * .55, .8, 12], [2, top + span * .3, 1.4, 14], [3, top + span * .8, .75, 10], [4, top + span * .15, 1.0, 13], [5, top + span * .65, 1.25, 15]];
     specs.forEach(function (s, i) {
       var c = document.createElement('pre'); c.className = 'cloud'; c.textContent = CLOUDS[i % CLOUDS.length];
       if (i === 2) { var tag = document.createElement('span'); tag.className = 'cloud-tag'; tag.textContent = 'carl'; c.appendChild(tag); }
-      c.style.top = Math.max(44, s[1]) + 'px'; c.style.fontSize = (9 * s[2]) + 'px'; c.style.animationDuration = s[3] + 's'; c.style.animationDelay = (s[0] * 0.25) + 's'; c.style.left = (-8 - s[0] * 9) + 'vw';
+      c.style.top = Math.round(Math.max(44, s[1])) + 'px'; c.style.fontSize = (9 * s[2]) + 'px'; c.style.animationDuration = s[3] + 's'; c.style.animationDelay = (s[0] * 0.25) + 's'; c.style.left = (-8 - s[0] * 9) + 'vw';
       wrap.appendChild(c);
     });
     document.body.appendChild(wrap);
@@ -436,6 +443,8 @@
           ['neofetch', 'the one-screen summary of vini'],
           ['&lt;a question&gt;', 'just type it in plain words — <span class="dim">what is schole? · phd thesis · best paper · how do i reach you</span>'],
           ['fortune', 'one line from the lab notebook'],
+          ['tree', 'the whole site as a directory listing'],
+          ['cite', 'BibTeX for the PhD thesis'],
           ['kudos', 'send a 🎉 — it is counted across every visitor'],
           ['matrix · cowsay · banner', 'purely decorative'],
           ['clear', 'wipe the screen']
@@ -581,6 +590,79 @@
         pre.textContent = rows.map(function (r) { return r.join(''); }).join('\n'); scrollEl.scrollTop = scrollEl.scrollHeight;
         if (++n > 70) { clearInterval(id); pre.textContent += '\n[wake up, neo]'; }
       }, 70);
+      return null;
+    };
+    CMDS.tree = function () {
+      var n = function (s) { return document.querySelectorAll(s).length; };
+      return esc('~/vinitra\n') +
+        '├── <span class="hi">about.txt</span>\n' +
+        '├── <span class="hi">research/</span>        ' + n('.cube') + ' selected papers\n' +
+        '├── <span class="hi">industry/</span>        Scholé AI · Microsoft AI · IBM · LinkedIn · Google\n' +
+        '├── <span class="hi">education/</span>       EPFL · UC Berkeley\n' +
+        '├── <span class="hi">teaching/</span>        Harvard DSI · EPFL · UW · UC Berkeley\n' +
+        '├── <span class="hi">awards/</span>          ' + (n('.award-card') + n('.award-list li')) + ' honors\n' +
+        '├── <span class="hi">news.log</span>         ' + n('.news-item') + ' entries\n' +
+        '├── <span class="hi">press/</span>           ' + n('#about .press-card') + ' clippings\n' +
+        '├── <span class="hi">academic-cv.pdf</span>\n' +
+        '└── links/\n' +
+        '    ├── scholar  ├── github  ├── linkedin\n' +
+        '    └── vini-list <span class="dim">(schole.ai)</span>';
+    };
+    CMDS.cite = function () {
+      return '<span class="dim">@phdthesis{</span><span class="hi">swamy2025humancentric</span><span class="dim">,</span>\n' +
+        '  title  = {A Human-Centric Approach to Explainable AI for Personalized Education},\n' +
+        '  author = {Swamy, Vinitra},\n' +
+        '  school = {EPFL},\n' +
+        '  year   = {2025},\n' +
+        '  note   = {Patrick Denantes Memorial Prize, best CS thesis}\n' +
+        '<span class="dim">}</span>';
+    };
+    CMDS.papers = CMDS.paper = function () {
+      var cubes = document.querySelectorAll('.cube'); if (!cubes.length) return 'no papers loaded';
+      var c = cubes[Math.random() * cubes.length | 0];
+      var t = function (s) { var e = c.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+      return '<span class="rs">' + esc(t('.cube-title')) + '</span>\n' +
+        '<span class="dim">' + esc(t('.cube-year') + ' · ' + t('.cube-venue')) + '</span>\n' +
+        esc(t('.cube-authors')) + '\n<span class="dim">→ open research to read the abstract</span>';
+    };
+    CMDS.uptime = function () {
+      var start = new Date('2016-08-01'), y = (Date.now() - start) / 31557600000;
+      return ' up ' + Math.floor(y) + ' years teaching, ' + document.querySelectorAll('.cube').length +
+        ' papers, 5,000+ students\n load average: 0.72, 1.04, 2.31 <span class="dim">(deadline week)</span>';
+    };
+    CMDS.coffee = CMDS.tea = function () {
+      return esc('     ( (\n      ) )\n   ........\n   |      |]\n   \\      /\n    `----\'') +
+        '\n<span class="dim">brewing… this is a static site, so you will have to make your own.</span>';
+    };
+    CMDS['8ball'] = CMDS.eightball = function (a) {
+      if (!a.length) return 'ask it something: <span class="dim">8ball should i do a phd</span>';
+      var A = ['yes, but read the related work first.', 'no. go outside.', 'ask your advisor.', 'the data says maybe.',
+        'only if it is reproducible.', 'absolutely. ship it.', 'not before coffee.', 'that is a baseline, not a result.',
+        'reviewer 2 says no.', 'yes — and write it up this time.'];
+      return '🎱 ' + A[Math.random() * A.length | 0];
+    };
+    CMDS.history = function () {
+      if (!hist.length) return 'nothing yet.';
+      return hist.slice(-20).map(function (h, i) { return '<span class="dim">' + String(i + 1).padStart(3) + '</span>  ' + esc(h); }).join('\n');
+    };
+    CMDS.sl = function () {
+      var T = ['      ====        ________                ___________',
+               '  _D _|  |_______/        \\__I_I_____===__|_________|',
+               '   |(_)---  |   H\\________/ |   |        =|___ ___|  ',
+               '   /     |  |   H  |  |     |   |         ||_| |_||  ',
+               '  |      |  |   H  |__--------------------| [___] |  ',
+               '  | ________|___H__/__|_____/[][]~\\_______|       |  ',
+               '  |/ |   |-----------I_____I [][] []  D   |=======|__'];
+      var W = 64, x = W, tw = 54, tgt = outTarget, sc = scrollEl;
+      var pre = document.createElement('pre'); pre.className = 'fit'; pre.dataset.cols = W;
+      tgt.appendChild(pre); fitAll(); sc.scrollTop = sc.scrollHeight;
+      var id = setInterval(function () {
+        pre.textContent = T.map(function (l) {
+          return (x >= 0 ? new Array(x + 1).join(' ') + l : l.slice(-x)).slice(0, W);
+        }).join('\n');
+        x -= 2;
+        if (x < -tw) { clearInterval(id); pre.remove(); }
+      }, 55);
       return null;
     };
     CMDS.banner = function () { var b = document.querySelector('.ascii-banner'); return b ? wide(b.textContent, 'hi') : ''; };
