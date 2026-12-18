@@ -459,7 +459,7 @@
       date: function () { return new Date().toString(); },
       neofetch: function () {
         var rows = [
-          ['OS', 'vinitra.sh 2026.12'], ['Role', 'CEO &amp; co-founder, Scholé AI'], ['Teaches', 'Harvard Agentic AI Intensives'],
+          ['OS', 'vinitra.sh 2026.12'], ['Role', 'CEO &amp; co-founder, Scholé AI'], ['Teaches', 'Harvard · MIT CSAIL · Anthropic'],
           ['PhD', 'EPFL CS 2025 · Explainable AI · Patrick Denantes Prize'], ['M.S.', 'UC Berkeley EECS (20 y/o)'], ['B.A.', 'UC Berkeley CS'],
           ['Prior', 'Microsoft AI (ONNX), Google, LinkedIn, IBM'], ['Papers', document.querySelectorAll('.cube').length + ' selected'],
           ['Shell', 'zsh · Editor vim (sorry)'], ['Mail', 'vinitra@berkeley.edu']
