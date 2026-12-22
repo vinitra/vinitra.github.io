@@ -511,6 +511,10 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
 .doodle.mark-a g{stroke:#ffb48a}
 .doodle.peaks{right:4%;bottom:12%;width:128px;transform:rotate(-3deg)}
 .doodle.peaks g{stroke:#9fd8f2;opacity:.6}
+.doodle.laptop{left:3%;top:44%;width:112px;transform:rotate(3deg)}
+.doodle.cookies{right:4%;top:40%;width:86px;transform:rotate(-5deg)}
+.doodle.cookies g{stroke:#e8b07a}
+.doodle.cookies circle{fill:#e8b07a;stroke:none}
 .doodle.star{width:30px}
 .doodle.star g{stroke:#ffe08a;stroke-width:2.4;opacity:.85}
 .doodle.star.s1{left:26%;top:7%;width:26px;transform:rotate(8deg)}
@@ -524,7 +528,9 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
   .win.photo .doodle.books path{animation-delay:.32s}
   .win.photo .doodle.mark-a path{animation-delay:.46s}
   .win.photo .doodle.peaks path{animation-delay:.6s}
-  .win.photo .doodle.star path{animation-delay:.74s}
+  .win.photo .doodle.laptop path{animation-delay:.72s}
+  .win.photo .doodle.cookies path{animation-delay:.84s}
+  .win.photo .doodle.star path{animation-delay:.96s}
   @keyframes ink{to{stroke-dashoffset:0}}
   .win.photo .photo-frame{animation:lineIn .45s ease both}
 }
@@ -536,5 +542,7 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
   .doodle.books{width:72px;left:1%;bottom:5%}
   .doodle.mark-a{width:42px;right:1%;top:7%}
   .doodle.peaks{width:80px;right:0;bottom:6%}
+  .doodle.laptop{width:72px;left:0;top:42%}
+  .doodle.cookies{width:58px;right:0;top:40%}
   .doodle.star.s1,.doodle.star.s3{display:none}
 }
