@@ -417,8 +417,8 @@
   if (term) {
     var out = term.querySelector('.term-out'), inp = term.querySelector('input'), body = term.querySelector('.win-body'), outTarget = out, scrollEl = body;
     var hist = [], hi = 0;
-    var FILES = ['about.txt', 'bridge.txt', 'vini-list', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
-    var ALIAS = { 'about.txt': 'about', about: 'about', research: 'research', 'research/': 'research', industry: 'experience', 'industry/': 'experience', experience: 'experience', education: 'education', 'education/': 'education', teaching: 'speaking', 'teaching/': 'speaking', speaking: 'speaking', awards: 'awards', 'awards/': 'awards', news: 'news', 'news.log': 'news', press: 'about', 'press/': 'about' };
+    var FILES = ['about.txt', 'bridge.txt', 'vini.jpg', 'vini-list', 'research/', 'industry/', 'education/', 'teaching/', 'awards/', 'news.log', 'press/', 'academic-cv.pdf', 'llms.txt', 'compare/'];
+    var ALIAS = { 'about.txt': 'about', about: 'about', research: 'research', 'research/': 'research', industry: 'experience', 'industry/': 'experience', experience: 'experience', education: 'education', 'education/': 'education', teaching: 'speaking', 'teaching/': 'speaking', speaking: 'speaking', awards: 'awards', 'awards/': 'awards', news: 'news', 'news.log': 'news', press: 'about', 'press/': 'about', 'vini.jpg': 'photo', photo: 'photo', 'vini': 'photo' };
     function print(html, cls) { var d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; outTarget.appendChild(d); fitAll(); scrollEl.scrollTop = scrollEl.scrollHeight; }
     function fitAll() {
       var avail = scrollEl.clientWidth - 32;

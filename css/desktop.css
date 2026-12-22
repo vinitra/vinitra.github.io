@@ -492,3 +492,49 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
 .win.typed .win-body .hero-name,
 .win.typed .ascii-banner span,
 .win.typed .ascii-banner::after{animation-play-state:running}
+
+/* ---------- vini.jpg: a photo with doodles in the margins ---------- */
+.win.photo .win-body{padding:0;overflow:hidden;background:
+  radial-gradient(120% 80% at 50% 0%,rgba(159,242,212,.07),transparent 65%),#071e21}
+.doodle-defs{position:absolute;width:0;height:0}
+.photo-stage{position:relative;width:100%;height:100%;display:grid;place-items:center;padding:18px;container-type:size}
+.photo-frame{position:relative;z-index:2;margin:0;padding:10px 10px 8px;background:#f6f8f6;border-radius:3px;
+  box-shadow:0 18px 40px -10px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.12);
+  transform:rotate(-1.6deg);display:block;max-width:100%}
+.photo-frame img{display:block;max-height:calc(100cqh - 90px);max-width:calc(100cqw - 64px);width:auto;height:auto;border-radius:1px}
+.photo-frame figcaption{margin-top:7px;height:18px;font-family:var(--script);font-size:14px;color:#3d5450;text-align:center;line-height:1}
+.doodle{position:absolute;z-index:1;pointer-events:none;overflow:visible}
+.doodle g{fill:none;stroke:var(--mint);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.doodle.teapot{left:3%;top:14%;width:116px;transform:rotate(-7deg)}
+.doodle.books{left:5%;bottom:11%;width:112px;transform:rotate(4deg)}
+.doodle.mark-a{right:7%;top:15%;width:62px;transform:rotate(6deg)}
+.doodle.mark-a g{stroke:#ffb48a}
+.doodle.peaks{right:4%;bottom:12%;width:128px;transform:rotate(-3deg)}
+.doodle.peaks g{stroke:#9fd8f2;opacity:.6}
+.doodle.star{width:30px}
+.doodle.star g{stroke:#ffe08a;stroke-width:2.4;opacity:.85}
+.doodle.star.s1{left:26%;top:7%;width:26px;transform:rotate(8deg)}
+.doodle.star.s2{right:24%;top:52%;width:34px;transform:rotate(-12deg)}
+.doodle.star.s3{left:21%;bottom:8%;width:22px;transform:rotate(16deg)}
+.doodle.star.s4{right:17%;bottom:30%;width:18px;transform:rotate(-6deg)}
+/* the pen draws them in when the window opens */
+@media (prefers-reduced-motion:no-preference){
+  .win.photo .doodle path{stroke-dasharray:340;stroke-dashoffset:340;animation:ink .9s ease forwards}
+  .win.photo .doodle.teapot path{animation-delay:.18s}
+  .win.photo .doodle.books path{animation-delay:.32s}
+  .win.photo .doodle.mark-a path{animation-delay:.46s}
+  .win.photo .doodle.peaks path{animation-delay:.6s}
+  .win.photo .doodle.star path{animation-delay:.74s}
+  @keyframes ink{to{stroke-dashoffset:0}}
+  .win.photo .photo-frame{animation:lineIn .45s ease both}
+}
+@media (max-width:820px){
+  .photo-stage{padding:10px}
+  .photo-frame{padding:7px 7px 26px;transform:rotate(-1deg)}
+  .photo-frame figcaption{font-size:12px}
+  .doodle.teapot{width:74px;left:0;top:6%}
+  .doodle.books{width:72px;left:1%;bottom:5%}
+  .doodle.mark-a{width:42px;right:1%;top:7%}
+  .doodle.peaks{width:80px;right:0;bottom:6%}
+  .doodle.star.s1,.doodle.star.s3{display:none}
+}
