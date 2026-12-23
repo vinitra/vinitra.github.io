@@ -538,3 +538,7 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
   .doodle.peaks{width:80px;right:0;bottom:6%}
   .doodle.star.s1,.doodle.star.s3{display:none}
 }
+
+/* Bootstrap sets `pre{overflow:auto}`, which paints a permanent scrollbar
+   beside every bit of ASCII art when the OS always shows scrollbars. */
+.dicon pre,.cloud,.boat,.splash,#boot pre,.term-out pre,.nf-art{overflow:visible}
