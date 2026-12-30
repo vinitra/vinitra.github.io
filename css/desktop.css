@@ -544,3 +544,9 @@ body.cheat .cube-figure img,body.cheat .press-card-figure img{filter:grayscale(1
 /* Bootstrap sets `pre{overflow:auto}`, which paints a permanent scrollbar
    beside every bit of ASCII art when the OS always shows scrollbars. */
 .dicon pre,.cloud,.boat,.splash,#boot pre,.term-out pre,.nf-art{overflow:visible}
+
+/* The bio paragraphs are block boxes that overlap the floated photo column,
+   so they were swallowing clicks meant for the social links. */
+.win-body #about .hero-side{position:relative;z-index:3}
+.win-body .list-social-icons a{display:inline-block}
+.win-body .list-social-icons .fa-stack{vertical-align:middle}
